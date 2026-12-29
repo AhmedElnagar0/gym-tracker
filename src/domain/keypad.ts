@@ -35,6 +35,14 @@ export function applyKey(value: string, key: KeypadKey, rules: KeypadRules): str
   return value + key;
 }
 
+/**
+ * What a field holds after a key press. While its value is `selected` (just tapped), the
+ * first key replaces the whole value, as in any iOS text field with its text selected.
+ */
+export function pressKey(value: string, selected: boolean, key: KeypadKey, rules: KeypadRules): string {
+  return applyKey(selected ? '' : value, key, rules);
+}
+
 /** The typed text as a number, or null if empty or just ".". "62." → 62. */
 export function keypadNumber(value: string): number | null {
   if (value === '' || value === '.') return null;

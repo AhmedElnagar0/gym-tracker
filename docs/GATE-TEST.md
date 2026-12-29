@@ -39,7 +39,7 @@ make sure `runtimeVersion` reads `{ "policy": "sdkVersion" }`. As far as I know,
 runtime Expo Go matches updates against, but current Expo docs don't confirm it; this test does.
 
 ```bash
-npx eas-cli@latest update --channel main --message "M0 gate test" --environment production
+npx eas-cli@latest update --channel main --platform ios --message "M0 gate test" --environment production
 ```
 
 Open the update on the phone. Either:

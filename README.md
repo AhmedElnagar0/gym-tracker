@@ -29,6 +29,19 @@ Scan the QR code with the iPhone Camera app.
 
 On a home network where phone and laptop share the same Wi-Fi, plain `npx expo start` is faster.
 
+## Publish the gym copy
+
+The copy that opens without the laptop changes only when it is published:
+
+```bash
+npx eas-cli@latest update --channel main --platform ios --message "What changed" --environment production
+```
+
+`--platform ios` is required: without it Expo also builds a web version, which this app doesn't
+support. Publish from the account that owns the project (`owner` in `app.json`), and keep the CLI
+and Expo Go signed in to it: from another account, Expo Go opens the app with a separate, empty
+database. Open the app once with internet afterwards so the phone caches it.
+
 ## Checks (run all four before calling anything done)
 
 | Command | What it checks |

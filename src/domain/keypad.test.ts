@@ -1,4 +1,4 @@
-import { applyKey, type KeypadKey, keypadNumber, keypadText, REPS_RULES, WEIGHT_RULES } from './keypad';
+import { applyKey, type KeypadKey, keypadNumber, keypadText, pressKey, REPS_RULES, WEIGHT_RULES } from './keypad';
 
 // Presses keys one after another, starting from `start`.
 const type = (keys: KeypadKey[], rules = WEIGHT_RULES, start = '') =>
@@ -60,5 +60,25 @@ describe('keypadNumber / keypadText', () => {
     expect(keypadText(62.5)).toBe('62.5');
     expect(keypadText(0.1 + 0.2)).toBe('0.3');
     expect(keypadText(null)).toBe('');
+  });
+});
+
+describe('pressKey (selected value)', () => {
+  it('replaces a selected value with the first digit', () => {
+    expect(pressKey('60', true, '7', WEIGHT_RULES)).toBe('7');
+    expect(pressKey('8', true, '1', REPS_RULES)).toBe('1');
+  });
+
+  it('starts a new decimal when "." is pressed on a selected value', () => {
+    expect(pressKey('60', true, '.', WEIGHT_RULES)).toBe('0.');
+  });
+
+  it('clears a selected value with backspace', () => {
+    expect(pressKey('62.5', true, 'backspace', WEIGHT_RULES)).toBe('');
+  });
+
+  it('adds to the value when it is not selected', () => {
+    expect(pressKey('6', false, '0', WEIGHT_RULES)).toBe('60');
+    expect(pressKey('62.5', false, 'backspace', WEIGHT_RULES)).toBe('62.');
   });
 });

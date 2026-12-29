@@ -11,7 +11,7 @@ M4 done, 2026-10-22: all checkpoint steps passed on the iPhone. Add-exercise by 
 (user request) verified on the iPhone the same day.
 M5 done, 2026-10-22: all six checkpoint steps passed on the iPhone.
 M6 done, 2026-10-22: all six checkpoint steps passed on the iPhone. The MVP logging core (M0–M6)
-is complete. Next: select-on-tap in the number pad (user request), then M7 (splits).
+is complete.
 SDK 58 upgrade, 2026-12-29: the App Store Expo Go on the iPhone moved to SDK 58, so the project
 followed. Automated checks pass and the user confirmed it works on the iPhone. A new EAS Update
 (runtime `exposdk:58.0.0`) must be published for the gym copy to open in the new Expo Go.
@@ -256,6 +256,11 @@ docs/PLAN.md · LATER.md · README.md (run + conventions) · AGENTS.md (+ projec
 
 For each milestone I run the type check, lint and unit tests and commit. You run the
 checkpoint on your phone.
+
+**Order from 2026-12-29 (user request):** everything that needs no user input is built first
+(number pad select-on-tap, M7, M8, M9), each tested and committed. All their phone checkpoints are
+collected in docs/PHONE-CHECKS.md and done in one go. In the checkpoints below, ✅ marks what to
+check, not what has passed.
 
 **M0 Foundations + gate.** Re-scaffold on SDK 57 (keeping `docs/` and `LATER.md`), strip the
 template, install dependencies, write the full schema and first migration, the DB client,
