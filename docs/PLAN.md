@@ -328,7 +328,11 @@ blocking and equipment locking were already built in M1. Editing start/end times
 - ✅ Deleting a used exercise is blocked ("used in 4 workouts / split Push A — archive instead?").
 - ✅ An exercise's equipment field is locked once it has history.
 
-**M7 Splits.**
+**M7 Splits.** Built, phone checks pending: Splits tab (active split first), New split (three premade
+ones, copied; or blank), split screen (name saved as typed, active switch, rotation / by weekday,
+weekday mapping, days with up/down), day screen (target sets 1–20, reorder, add, remove).
+Decisions: the first split becomes active by itself; an exercise can be in a day once; premade
+splits skip exercises you deleted or archived and say which. No schema change was needed.
 - ✅ Create "PPL" from the template → 6 days with exercises; edit Push B (reorder, set targets)
   without the template changing.
 - ✅ Build your own split from blank. Weekday mode: map Mon/Wed/Fri. Only one split is active.

@@ -22,4 +22,15 @@ export const routes = {
     pathname: '/workout/[id]/exercise/[weId]',
     params: { id: workoutId, weId: workoutExerciseId },
   }),
+  newSplit: (): Href => '/split/new',
+  split: (id: string): Href => ({ pathname: '/split/[id]', params: { id } }),
+  splitDay: (splitId: string, dayId: string): Href => ({ pathname: '/split/[id]/day/[dayId]', params: { id: splitId, dayId } }),
+  addExerciseToSplitDay: (splitId: string, dayId: string): Href => ({
+    pathname: '/split/[id]/day/[dayId]/add-exercise',
+    params: { id: splitId, dayId },
+  }),
+  addSplitDayExerciseByMuscle: (splitId: string, dayId: string, muscle: MuscleGroup): Href => ({
+    pathname: '/split/[id]/day/[dayId]/add-exercise/[muscle]',
+    params: { id: splitId, dayId, muscle },
+  }),
 };

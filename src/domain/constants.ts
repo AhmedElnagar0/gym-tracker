@@ -29,6 +29,10 @@ export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
   core: 'Core',
 };
 
+/** For values from outside the type system, e.g. a route parameter. */
+export const isMuscleGroup = (value: string | undefined): value is MuscleGroup =>
+  MUSCLE_GROUPS.includes(value as MuscleGroup);
+
 export const MECHANICS = ['compound', 'isolation'] as const;
 export type Mechanic = (typeof MECHANICS)[number];
 
@@ -69,3 +73,6 @@ export type SetType = (typeof SET_TYPES)[number];
 
 export const SCHEDULE_MODES = ['rotation', 'weekday'] as const;
 export type ScheduleMode = (typeof SCHEDULE_MODES)[number];
+
+/** Weekday names by the number stored in split_schedule: 0 = Monday … 6 = Sunday. */
+export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;

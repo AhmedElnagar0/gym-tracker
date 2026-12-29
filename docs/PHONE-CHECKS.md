@@ -8,3 +8,12 @@ When a section passes, note it in docs/PLAN.md and delete it here.
 2. Tap **Weight**: the 60 is highlighted. Type 7: it becomes 7, not 607.
 3. Tap a highlighted value again: the highlight goes. Typing now adds to the end, and ⌫ removes one digit.
 4. Tap a saved set to edit it: its reps are highlighted, and typing replaces them.
+
+## M7: Splits
+1. Splits → New split → **Use Push / Pull / Legs**: 6 days with exercises, marked Active.
+2. Open Push B: reorder two exercises, change a set target, remove one, add one (By muscle). Back
+   returns to the day, then to the split.
+3. Create the same premade split again: it is named "… 2" and has the original exercises.
+4. Create a blank split, add two days, rename them. Switch it to **By weekday** and map Mon / Wed / Fri.
+5. Make it active: the first split is no longer active. Force-quit and reopen: everything is kept.
+6. Delete the spare splits. An exercise that a split uses can't be deleted.

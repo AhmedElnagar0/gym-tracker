@@ -16,7 +16,7 @@ import { dismissKeyboardOnScroll } from './ui/keyboard';
 import { Notice } from './ui/notice';
 import { Segmented } from './ui/segmented';
 
-// Choosing an exercise to add (to a workout now; to a split day in M7). Two ways in:
+// Choosing an exercise to add (to a workout or to a split day). Two ways in:
 // "By muscle" lists the muscle groups, and tapping one opens a screen with just its
 // exercises; "All exercises" is the full grouped list with search.
 
