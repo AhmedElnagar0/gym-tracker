@@ -337,7 +337,11 @@ splits skip exercises you deleted or archived and say which. No schema change wa
   without the template changing.
 - ✅ Build your own split from blank. Weekday mode: map Mon/Wed/Fri. Only one split is active.
 
-**M8 Today's workout.**
+**M8 Today's workout.** Built, phone checks pending: Today shows the active split's suggested day with
+its exercises, Start, "Choose another day" and "Start empty workout"; "Rest day" with "Train anyway" in
+weekday mode; and "✓ Push A done today". The overview shows progress against targets, the logging
+screen has a row per target set, and workouts carry their day's name (also in History). The
+suggestion is worked out from history each time (`src/repo/today.ts`), never stored.
 - ✅ Rotation: finish Push A → Today says **Push B**. Choose Legs A instead → the next suggestion follows Legs A.
 - ✅ Deleting the last workout moves the suggestion back.
 - ✅ Weekday mode shows the mapped day, or "Rest day".

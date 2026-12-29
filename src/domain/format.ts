@@ -99,6 +99,12 @@ export function formatSet(weightKg: number, reps: number): string {
 /** "1 set", "3 sets". */
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** "2/3 sets" with a target, "2 sets" or "No sets yet" without. */
+export function describeProgress(done: number, target: number | null): string {
+  if (target !== null) return `${done}/${plural(target, 'set')}`;
+  return done === 0 ? 'No sets yet' : plural(done, 'set');
+}
+
 /** "32 exercises · 4 workouts · 61 sets · 1 split". */
 export function describeCounts(c: BackupCounts): string {
   return [plural(c.exercises, 'exercise'), plural(c.workouts, 'workout'), plural(c.sets, 'set'), plural(c.splits, 'split')].join(

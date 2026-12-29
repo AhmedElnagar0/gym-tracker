@@ -17,3 +17,13 @@ When a section passes, note it in docs/PLAN.md and delete it here.
 4. Create a blank split, add two days, rename them. Switch it to **By weekday** and map Mon / Wed / Fri.
 5. Make it active: the first split is no longer active. Force-quit and reopen: everything is kept.
 6. Delete the spare splits. An exercise that a split uses can't be deleted.
+
+## M8: Today's workout
+1. With Push / Pull / Legs active in rotation, Today suggests a day. Start it: its exercises are listed
+   in order with "0/4 sets".
+2. Open one: there is a dashed row for each target set. Log them all: the overview shows ✓ and "4/4 sets".
+3. Finish: Today says "✓ Push A done today" and "Next: Pull A". History shows the day's name.
+4. **Choose another day**, do Legs A: the next suggestion is Push B (the one after Legs A).
+5. Delete that workout in History: the suggestion moves back.
+6. Set the split to **By weekday**: Today shows the mapped day, or "Rest day" with **Train anyway**.
+7. Leave the app open overnight: in the morning, Today shows the new day by itself.

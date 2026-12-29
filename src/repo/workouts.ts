@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 
 import { newId } from '@/db/ids';
-import { sets, workoutExercises, workouts, type Workout } from '@/db/schema';
+import { sets, splitDays, workoutExercises, workouts, type Workout } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { nowUnix } from '@/domain/time';
 
@@ -17,6 +17,17 @@ export function getActiveWorkout(db: AppDb): Workout | undefined {
 
 export function getWorkout(db: AppDb, id: string): Workout | undefined {
   return db.select().from(workouts).where(eq(workouts.id, id)).get();
+}
+
+/** The split day a workout was started from, e.g. "Push A". Null for an empty start or a deleted day. */
+export function getWorkoutDayName(db: AppDb, id: string): string | null {
+  const row = db
+    .select({ name: splitDays.name })
+    .from(workouts)
+    .innerJoin(splitDays, eq(workouts.splitDayId, splitDays.id))
+    .where(eq(workouts.id, id))
+    .get();
+  return row?.name ?? null;
 }
 
 export function startWorkout(db: AppDb): Result<string> {

@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { db } from '@/db/client';
-import { exercises, sets, workoutExercises, workouts, type Workout } from '@/db/schema';
+import { exercises, sets, splitDays, workoutExercises, workouts, type Workout } from '@/db/schema';
 import { loadLabel } from '@/domain/conventions';
 import {
   backupIsStale,
+  describeProgress,
   formatClock,
   formatDate,
   formatDaysAgo,
@@ -26,7 +27,7 @@ import { useColors } from '@/hooks/use-colors';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { lastExportedAt } from '@/repo/backup';
 import { listWorkoutExercises, type LoggedSet, type WorkoutExerciseDetail } from '@/repo/workout-exercises';
-import { deleteWorkout, discardWorkout, finishWorkout, getWorkout, removeEmptyExercises } from '@/repo/workouts';
+import { deleteWorkout, discardWorkout, finishWorkout, getWorkout, getWorkoutDayName, removeEmptyExercises } from '@/repo/workouts';
 import { routes } from '@/routes';
 import { fontSize, spacing, TAP_TARGET } from '@/theme';
 
@@ -36,8 +37,8 @@ export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useDbQuery(() => {
     const workout = getWorkout(db, id);
-    return workout ? { workout, items: listWorkoutExercises(db, id) } : null;
-  }, [workouts, workoutExercises, sets, exercises]);
+    return workout ? { workout, dayName: getWorkoutDayName(db, id), items: listWorkoutExercises(db, id) } : null;
+  }, [workouts, workoutExercises, sets, exercises, splitDays]);
   // A finished workout opens read-only; "Edit workout" switches to the editable overview.
   const [editingPast, setEditingPast] = useState(false);
   // However editing ends (Done, or Back), don't leave exercises with no sets behind.
@@ -57,7 +58,7 @@ export default function WorkoutScreen() {
     );
   }
 
-  const { workout, items } = data;
+  const { workout, dayName, items } = data;
   const inProgress = workout.endedAt === null;
   const totalSets = items.reduce((n, item) => n + item.sets.length, 0);
 
@@ -167,6 +168,7 @@ export default function WorkoutScreen() {
     return (
       <PastWorkoutDetail
         workout={workout}
+        dayName={dayName}
         items={items}
         onEdit={() => setEditingPast(true)}
         onDelete={onDeleteWorkout}
@@ -176,7 +178,7 @@ export default function WorkoutScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: inProgress ? 'Workout' : `Editing ${formatDate(workout.startedAt)}` }} />
+      <Stack.Screen options={{ title: inProgress ? (dayName ?? 'Workout') : `Editing ${formatDate(workout.startedAt)}` }} />
       <Text style={[styles.meta, { color: c.textMuted }]}>
         Started {formatClock(workout.startedAt)} · {plural(items.length, 'exercise')} · {plural(totalSets, 'set')}
       </Text>
@@ -195,13 +197,11 @@ export default function WorkoutScreen() {
                 {index + 1}. {item.exercise.name}
               </Text>
               <Text style={[styles.cardBody, { color: c.textMuted }]} numberOfLines={2}>
-                {item.sets.length === 0
-                  ? 'No sets yet'
-                  : `${plural(item.sets.length, 'set')}: ${item.sets
-                      .map((s) => formatSet(s.weightKg, s.reps))
-                      .join(', ')}`}
+                {describeProgress(item.sets.length, item.workoutExercise.targetSets)}
+                {item.sets.length > 0 ? `: ${item.sets.map((s) => formatSet(s.weightKg, s.reps)).join(', ')}` : ''}
               </Text>
             </View>
+            {targetReached(item) ? <Ionicons name="checkmark-circle" size={24} color={c.ok} accessibilityLabel="Target reached" /> : null}
             <Ionicons name="chevron-forward" size={20} color={c.textMuted} />
           </Pressable>
         ))
@@ -223,6 +223,9 @@ export default function WorkoutScreen() {
   );
 }
 
+const targetReached = (item: WorkoutExerciseDetail) =>
+  item.workoutExercise.targetSets !== null && item.sets.length >= item.workoutExercise.targetSets;
+
 /** "60 × 8 · RPE 8 · Warm-up". */
 function describeSet(s: LoggedSet): string {
   return [
@@ -240,11 +243,13 @@ function describeSet(s: LoggedSet): string {
  */
 function PastWorkoutDetail({
   workout,
+  dayName,
   items,
   onEdit,
   onDelete,
 }: {
   workout: Workout;
+  dayName: string | null;
   items: WorkoutExerciseDetail[];
   onEdit: () => void;
   onDelete: () => void;
@@ -256,6 +261,7 @@ function PastWorkoutDetail({
     <Screen>
       <Stack.Screen options={{ title: formatDate(workout.startedAt) }} />
       <Text style={[styles.meta, { color: c.textMuted }]}>
+        {dayName ? `${dayName} · ` : ''}
         {formatClock(workout.startedAt)}–{formatClock(endedAt)} · {formatDuration(endedAt - workout.startedAt)} ·{' '}
         {plural(items.length, 'exercise')} · {plural(totalSets, 'set')}
       </Text>

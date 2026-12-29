@@ -4,7 +4,7 @@ import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { Notice } from '@/components/ui/notice';
 import { db } from '@/db/client';
-import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
+import { exercises, sets, splitDays, workoutExercises, workouts } from '@/db/schema';
 import { formatClock, formatDate, formatDuration, groupByMonth, plural } from '@/domain/format';
 import { useColors } from '@/hooks/use-colors';
 import { useDbQuery } from '@/hooks/use-db-query';
@@ -22,7 +22,7 @@ export default function HistoryScreen() {
   const c = useColors();
   const sections = useDbQuery(
     () => groupByMonth(listFinishedWorkouts(db), (item) => item.workout.startedAt),
-    [workouts, workoutExercises, sets, exercises],
+    [workouts, workoutExercises, sets, exercises, splitDays],
   );
 
   return (
@@ -47,7 +47,10 @@ export default function HistoryScreen() {
             onPress={() => router.push(routes.workout(workout.id))}
             style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.border : c.surface }]}>
             <View style={styles.text}>
-              <Text style={[styles.date, { color: c.text }]}>{formatDate(workout.startedAt)}</Text>
+              <Text style={[styles.date, { color: c.text }]}>
+                {formatDate(workout.startedAt)}
+                {item.dayName ? ` · ${item.dayName}` : ''}
+              </Text>
               <Text style={[styles.meta, { color: c.textMuted }]}>
                 {formatClock(workout.startedAt)} · {duration} · {plural(item.setCount, 'set')}
               </Text>

@@ -51,13 +51,13 @@ export function SetRow({
   );
 }
 
-/** A set done last time but not yet this time: shows last time's numbers, tap to log it. */
-export function PendingSetRow({ number, lastTime, onPress }: { number: number; lastTime: NonNullable<LastTime>; onPress: () => void }) {
+/** A set planned or done last time but not logged yet, with last time's numbers if any. Tap to log it. */
+export function PendingSetRow({ number, lastTime, onPress }: { number: number; lastTime: LastTime; onPress: () => void }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Set ${number}, not logged yet. Last time ${formatSet(lastTime.weightKg, lastTime.reps)}. Tap to log.`}
+      accessibilityLabel={`Set ${number}, not logged yet.${lastTime ? ` Last time ${formatSet(lastTime.weightKg, lastTime.reps)}.` : ''} Tap to log.`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -67,7 +67,9 @@ export function PendingSetRow({ number, lastTime, onPress }: { number: number; l
       <Text style={[styles.number, { color: c.textMuted }]}>{number}</Text>
       <View style={[styles.values, styles.grow]}>
         <Text style={[styles.value, { color: c.textMuted }]}>–</Text>
-        <Text style={[styles.last, { color: c.textMuted }]}>last time {formatSet(lastTime.weightKg, lastTime.reps)}</Text>
+        {lastTime ? (
+          <Text style={[styles.last, { color: c.textMuted }]}>last time {formatSet(lastTime.weightKg, lastTime.reps)}</Text>
+        ) : null}
       </View>
       <Ionicons name="add-circle-outline" size={22} color={c.accent} />
     </Pressable>

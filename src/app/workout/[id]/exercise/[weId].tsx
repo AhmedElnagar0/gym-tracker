@@ -13,7 +13,7 @@ import { db } from '@/db/client';
 import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 import { EQUIPMENT_LABELS } from '@/domain/constants';
 import { loadLabel } from '@/domain/conventions';
-import { formatDateTime } from '@/domain/format';
+import { formatDateTime, plural } from '@/domain/format';
 import { keypadText } from '@/domain/keypad';
 import { describePlan } from '@/domain/progression';
 import type { SetDraft } from '@/domain/set-input';
@@ -70,6 +70,9 @@ export default function LogExerciseScreen() {
     increaseReps: last?.workoutExercise.nextIncreaseReps ?? false,
   };
   const planText = describePlan(plan);
+  // Rows still to do: up to the target, or as many sets as last time if that was more.
+  const rowCount = Math.max(we.targetSets ?? 0, lastSets.length);
+  const pending = Array.from({ length: Math.max(0, rowCount - logged.length) }, (_, i) => logged.length + i);
   const lastSet = logged.at(-1);
   const editingSet = editing?.kind === 'edit' ? logged.find((s) => s.id === editing.setId) : undefined;
   // Derived from what exists, so a set that vanished mid-edit can't leave the screen stuck.
@@ -123,6 +126,7 @@ export default function LogExerciseScreen() {
         <Text style={[styles.meta, { color: c.textMuted }]}>
           {EQUIPMENT_LABELS[exercise.equipment]} · weights in {loadLabel(exercise.equipment)}
           {exercise.isUnilateral ? ' · reps per side' : ''}
+          {we.targetSets !== null ? ` · target ${plural(we.targetSets, 'set')}` : ''}
         </Text>
 
         <View style={[styles.lastCard, { backgroundColor: c.surface }]}>
@@ -141,7 +145,7 @@ export default function LogExerciseScreen() {
           )}
         </View>
 
-        {logged.length === 0 && lastSets.length === 0 ? (
+        {logged.length === 0 && pending.length === 0 ? (
           <Text style={[styles.empty, { color: c.textMuted }]}>No sets yet.</Text>
         ) : null}
         {logged.map((s, i) => (
@@ -154,12 +158,12 @@ export default function LogExerciseScreen() {
             onPress={() => setEditing({ kind: 'edit', setId: s.id })}
           />
         ))}
-        {/* Sets done last time but not yet today, as reminders. */}
-        {lastSets.slice(logged.length).map((s, i) => (
+        {/* Sets planned today, or done last time, but not logged yet. */}
+        {pending.map((i) => (
           <PendingSetRow
-            key={s.id}
-            number={logged.length + i + 1}
-            lastTime={s}
+            key={`pending-${i}`}
+            number={i + 1}
+            lastTime={lastSets[i]}
             onPress={() => setEditing({ kind: 'new' })}
           />
         ))}

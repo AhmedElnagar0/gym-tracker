@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
-import { exercises, sets, workoutExercises, workouts, type Workout } from '@/db/schema';
+import { exercises, sets, splitDays, workoutExercises, workouts, type Workout } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 
 import type { LoggedSet, WorkoutExercise } from './workout-exercises';
@@ -9,13 +9,25 @@ import type { LoggedSet, WorkoutExercise } from './workout-exercises';
 
 export type LastPerformance = { workout: Workout; workoutExercise: WorkoutExercise; sets: LoggedSet[] };
 
-export type WorkoutListItem = { workout: Workout; exerciseNames: string[]; setCount: number };
+export type WorkoutListItem = {
+  workout: Workout;
+  /** The split day it was started from, if any (and if it still exists). */
+  dayName: string | null;
+  exerciseNames: string[];
+  setCount: number;
+};
 
 /** Finished workouts, newest first, with their exercise names (in order) and set counts. */
 export function listFinishedWorkouts(db: AppDb): WorkoutListItem[] {
-  const finished = db.select().from(workouts).where(isNotNull(workouts.endedAt)).orderBy(desc(workouts.startedAt)).all();
+  const finished = db
+    .select({ workout: workouts, dayName: splitDays.name })
+    .from(workouts)
+    .leftJoin(splitDays, eq(workouts.splitDayId, splitDays.id))
+    .where(isNotNull(workouts.endedAt))
+    .orderBy(desc(workouts.startedAt))
+    .all();
   if (finished.length === 0) return [];
-  const ids = finished.map((w) => w.id);
+  const ids = finished.map((f) => f.workout.id);
 
   const names = db
     .select({ workoutId: workoutExercises.workoutId, name: exercises.name })
@@ -32,8 +44,9 @@ export function listFinishedWorkouts(db: AppDb): WorkoutListItem[] {
     .groupBy(workoutExercises.workoutId)
     .all();
 
-  return finished.map((workout) => ({
+  return finished.map(({ workout, dayName }) => ({
     workout,
+    dayName,
     exerciseNames: names.filter((n) => n.workoutId === workout.id).map((n) => n.name),
     setCount: setCounts.find((s) => s.workoutId === workout.id)?.n ?? 0,
   }));

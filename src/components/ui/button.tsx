@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
 import { fontSize, spacing, TAP_TARGET } from '@/theme';
 
-type Variant = 'primary' | 'secondary' | 'danger';
+// `plain` (text only) and `outline` are for buttons inside a card, where `secondary`'s
+// background would be the same colour as the card.
+type Variant = 'primary' | 'secondary' | 'danger' | 'plain' | 'outline';
 
 /** Full-width button with a gym-friendly tap target. */
 export function Button({
@@ -18,8 +20,8 @@ export function Button({
   disabled?: boolean;
 }) {
   const c = useColors();
-  const background = variant === 'primary' ? c.accent : c.surface;
-  const color = variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? c.danger : c.text;
+  const background = variant === 'primary' ? c.accent : variant === 'plain' ? 'transparent' : variant === 'outline' ? c.background : c.surface;
+  const color = variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? c.danger : variant === 'plain' ? c.accent : c.text;
   return (
     <Pressable
       accessibilityRole="button"
