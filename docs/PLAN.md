@@ -17,6 +17,8 @@ followed. Automated checks pass and the user confirmed it works on the iPhone. A
 (runtime `exposdk:58.0.0`) must be published for the gym copy to open in the new Expo Go.
 Decisions so far: Path A (Expo SDK 58 + App Store Expo Go), leaf-only rule relaxed,
 export/restore in MVP, kg only, Zustand dropped.
+Number pad select-on-tap, M7, M8 and M9 done, 2026-12-29: all phone checks passed on the iPhone.
+Every planned milestone (M0–M9) is complete; further ideas are in LATER.md.
 
 ---
 
@@ -259,8 +261,7 @@ checkpoint on your phone.
 
 **Order from 2026-12-29 (user request):** everything that needs no user input is built first
 (number pad select-on-tap, M7, M8, M9), each tested and committed. All their phone checkpoints are
-collected in docs/PHONE-CHECKS.md and done in one go. In the checkpoints below, ✅ marks what to
-check, not what has passed.
+done in one go, and all passed.
 
 **M0 Foundations + gate.** Re-scaffold on SDK 57 (keeping `docs/` and `LATER.md`), strip the
 template, install dependencies, write the full schema and first migration, the DB client,
@@ -328,7 +329,7 @@ blocking and equipment locking were already built in M1. Editing start/end times
 - ✅ Deleting a used exercise is blocked ("used in 4 workouts / split Push A — archive instead?").
 - ✅ An exercise's equipment field is locked once it has history.
 
-**M7 Splits.** Built, phone checks pending: Splits tab (active split first), New split (three premade
+**M7 Splits.** Done: Splits tab (active split first), New split (three premade
 ones, copied; or blank), split screen (name saved as typed, active switch, rotation / by weekday,
 weekday mapping, days with up/down), day screen (target sets 1–20, reorder, add, remove).
 Decisions: the first split becomes active by itself; an exercise can be in a day once; premade
@@ -337,7 +338,7 @@ splits skip exercises you deleted or archived and say which. No schema change wa
   without the template changing.
 - ✅ Build your own split from blank. Weekday mode: map Mon/Wed/Fri. Only one split is active.
 
-**M8 Today's workout.** Built, phone checks pending: Today shows the active split's suggested day with
+**M8 Today's workout.** Done: Today shows the active split's suggested day with
 its exercises, Start, "Choose another day" and "Start empty workout"; "Rest day" with "Train anyway" in
 weekday mode; and "✓ Push A done today". The overview shows progress against targets, the logging
 screen has a row per target set, and workouts carry their day's name (also in History). The
@@ -347,8 +348,7 @@ suggestion is worked out from history each time (`src/repo/today.ts`), never sto
 - ✅ Weekday mode shows the mapped day, or "Rest day".
 - ✅ Start → the overview lists that day's exercises in order with targets.
 
-**M9 Machine photos.** Built, phone checks pending (camera, library and photo files could not be tested
-on the laptop): add, replace and delete on the exercise page; thumbnails in the Exercises list, the
+**M9 Machine photos.** Done: add, replace and delete on the exercise page; thumbnails in the Exercises list, the
 pickers and the workout overview; large on the logging screen; full screen with zoom. The new file is
 saved before the old one is deleted, so a failure never loses a photo.
 - ✅ Take a photo of a machine → thumbnail in the catalogue and overview, large on the logging
