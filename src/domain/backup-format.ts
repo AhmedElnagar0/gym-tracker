@@ -5,7 +5,7 @@ import { fromUnix } from './time';
 // The backup file: a .zip containing
 //   manifest.json   what's inside (format version, schema version, row counts)
 //   gym.db          a complete SQLite database (opens in Python: sqlite3.connect('gym.db'))
-//   photos/*.jpg    exercise photos (from M9)
+//   photos/*.jpg    exercise photos
 // Pure functions only: the phone-specific parts live in src/repo/backup.ts.
 
 export const BACKUP_FORMAT = 'gym-tracker-backup';

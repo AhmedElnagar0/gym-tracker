@@ -162,6 +162,14 @@ export function setArchived(db: AppDb, id: string, archived: boolean): Result {
   return { ok: true, value: undefined };
 }
 
+/** Sets or clears (null) the photo's file name. Returns the previous one, whose file can be deleted. */
+export function setPhotoFile(db: AppDb, id: string, photoFile: string | null): BaseResult<string | null> {
+  const current = getExercise(db, id);
+  if (!current) return fail('This exercise no longer exists.');
+  db.update(exercises).set({ photoFile }).where(eq(exercises.id, id)).run();
+  return { ok: true, value: current.photoFile };
+}
+
 /** Deletes an exercise that has never been used and has no variants. */
 export function deleteExercise(db: AppDb, id: string): Result {
   if (!getExercise(db, id)) return fail('This exercise no longer exists.');

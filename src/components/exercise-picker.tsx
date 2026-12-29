@@ -7,6 +7,7 @@ import { db } from '@/db/client';
 import type { Exercise } from '@/db/schema';
 import type { MuscleGroup } from '@/domain/constants';
 import { buildCatalogue, muscleGroupList } from '@/domain/grouping';
+import { photoMap } from '@/domain/photos';
 import { useColors } from '@/hooks/use-colors';
 import { catalogueQuery } from '@/repo/exercises';
 import { fontSize, spacing, TAP_TARGET } from '@/theme';
@@ -80,6 +81,7 @@ export function MuscleExercisesList({ muscle, onPick }: { muscle: MuscleGroup; o
     () => buildCatalogue(data.filter((e) => e.muscleGroup === muscle))[0]?.data ?? [],
     [data, muscle],
   );
+  const photos = useMemo(() => photoMap(data), [data]);
   return (
     <FlatList
       style={{ backgroundColor: c.background }}
@@ -91,7 +93,12 @@ export function MuscleExercisesList({ muscle, onPick }: { muscle: MuscleGroup; o
         item.kind === 'mechanic' ? (
           <Text style={[styles.mechanic, { color: c.textMuted }]}>{item.title}</Text>
         ) : (
-          <ExerciseRow exercise={item.exercise} isVariant={item.isVariant} onPress={() => onPick(item.exercise)} />
+          <ExerciseRow
+            exercise={item.exercise}
+            isVariant={item.isVariant}
+            photoFile={photos.get(item.exercise.id)}
+            onPress={() => onPick(item.exercise)}
+          />
         )
       }
     />
@@ -104,6 +111,7 @@ function AllExercisesList({ onPick }: { onPick: (exercise: Exercise) => void }) 
   const [query, setQuery] = useState('');
   const { data, updatedAt } = useLiveQuery(catalogueQuery(db));
   const sections = useMemo(() => buildCatalogue(data, { query }), [data, query]);
+  const photos = useMemo(() => photoMap(data), [data]);
 
   return (
     <SectionList
@@ -135,7 +143,12 @@ function AllExercisesList({ onPick }: { onPick: (exercise: Exercise) => void }) 
         item.kind === 'mechanic' ? (
           <Text style={[styles.mechanic, { color: c.textMuted }]}>{item.title}</Text>
         ) : (
-          <ExerciseRow exercise={item.exercise} isVariant={item.isVariant} onPress={() => onPick(item.exercise)} />
+          <ExerciseRow
+            exercise={item.exercise}
+            isVariant={item.isVariant}
+            photoFile={photos.get(item.exercise.id)}
+            onPress={() => onPick(item.exercise)}
+          />
         )
       }
     />

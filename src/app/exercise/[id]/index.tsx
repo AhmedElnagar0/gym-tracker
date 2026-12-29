@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciseHistory } from '@/components/exercise-history';
+import { ExercisePhotoEditor } from '@/components/exercise-photo';
 import { ExerciseRow } from '@/components/exercise-row';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -15,10 +16,12 @@ import { exercises, sets, workoutExercises, workouts } from '@/db/schema';
 import { EQUIPMENT_LABELS, MECHANIC_LABELS, MUSCLE_GROUP_LABELS } from '@/domain/constants';
 import { loadLabel } from '@/domain/conventions';
 import { deleteBlocker } from '@/domain/exercise-rules';
+import { effectivePhoto } from '@/domain/photos';
 import { useColors } from '@/hooks/use-colors';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { deleteExercise, getExercise, getUsage, setArchived } from '@/repo/exercises';
 import { getExerciseHistory } from '@/repo/history';
+import { deletePhotoFile } from '@/repo/photos';
 import { routes } from '@/routes';
 import { fontSize, spacing } from '@/theme';
 
@@ -68,8 +71,10 @@ export default function ExerciseDetailScreen() {
         style: 'destructive',
         onPress: () => {
           const result = deleteExercise(db, exercise.id);
-          if (result.ok) router.back();
-          else Alert.alert('Can’t delete', result.error);
+          if (result.ok) {
+            deletePhotoFile(exercise.photoFile);
+            router.back();
+          } else Alert.alert('Can’t delete', result.error);
         },
       },
     ]);
@@ -108,10 +113,13 @@ export default function ExerciseDetailScreen() {
               <ExerciseRow
                 exercise={parent}
                 isVariant={false}
+                photoFile={parent.photoFile}
                 onPress={() => router.push(routes.exercise(parent.id))}
               />
             </View>
           ) : null}
+
+          <ExercisePhotoEditor exercise={exercise} parent={parent} />
 
           <View style={[styles.card, { backgroundColor: c.surface }]}>
             {facts.map(([label, value]) => (
@@ -133,6 +141,7 @@ export default function ExerciseDetailScreen() {
                     key={v.id}
                     exercise={v}
                     isVariant={false}
+                    photoFile={effectivePhoto(v, exercise)}
                     onPress={() => router.push(routes.exercise(v.id))}
                   />
                 ))

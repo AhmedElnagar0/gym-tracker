@@ -27,3 +27,14 @@ When a section passes, note it in docs/PLAN.md and delete it here.
 5. Delete that workout in History: the suggestion moves back.
 6. Set the split to **By weekday**: Today shows the mapped day, or "Rest day" with **Train anyway**.
 7. Leave the app open overnight: in the morning, Today shows the new day by itself.
+
+## M9: Machine photos
+1. Exercises → Bench Press → **Add photo** → Take photo (allow the camera for Expo Go). It is the right
+   way up, and shows on the page and as a thumbnail in the Exercises list.
+2. Its variants show the same photo ("Photo from Bench Press"). Add a different one to a variant, from
+   the library: only that variant changes.
+3. In a workout: thumbnail in the overview, large photo on the logging screen, hidden while the number
+   pad is open. Tap it: full screen, pinch to zoom.
+4. Replace a photo, then delete it: a variant goes back to its parent's.
+5. Say no to camera access (iPhone Settings → Expo Go): the app explains and offers to open Settings.
+6. Export a backup with photos, change a photo, then restore the backup: the old photo is back.

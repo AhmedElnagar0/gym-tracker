@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { Directory, File, Paths } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { backupDatabaseAsync, deserializeDatabaseAsync, openDatabaseAsync } from 'expo-sqlite';
 import { Storage } from 'expo-sqlite/kv-store';
 
@@ -21,6 +21,7 @@ import {
 import { nowUnix } from '@/domain/time';
 
 import { backupDatabaseProblem, type RawQuery } from './backup-checks';
+import { photosDirectory } from './photos';
 
 // Export and restore on the phone. The file format and its checks are in
 // src/domain/backup-format.ts and ./backup-checks.ts (both unit-tested).
@@ -36,11 +37,6 @@ export function lastExportedAt(): number | null {
 
 export function markExported(createdAt: number): void {
   Storage.setItemSync(LAST_EXPORT_KEY, String(createdAt));
-}
-
-/** Exercise photos live here (from M9); file names are "<uuid>.jpg". */
-function photosDirectory(): Directory {
-  return new Directory(Paths.document, 'photos');
 }
 
 function readPhotos(): BackupPhoto[] {

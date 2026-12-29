@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ExerciseThumb } from '@/components/exercise-photo';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
@@ -192,6 +193,7 @@ export default function WorkoutScreen() {
             accessibilityRole="button"
             onPress={() => router.push(routes.workoutExercise(workout.id, item.workoutExercise.id))}
             style={({ pressed }) => [styles.card, { backgroundColor: pressed ? c.border : c.surface }]}>
+            <ExerciseThumb fileName={item.photoFile} />
             <View style={styles.cardText}>
               <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={1}>
                 {index + 1}. {item.exercise.name}

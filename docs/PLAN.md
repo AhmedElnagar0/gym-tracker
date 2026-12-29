@@ -347,7 +347,10 @@ suggestion is worked out from history each time (`src/repo/today.ts`), never sto
 - ✅ Weekday mode shows the mapped day, or "Rest day".
 - ✅ Start → the overview lists that day's exercises in order with targets.
 
-**M9 Machine photos.**
+**M9 Machine photos.** Built, phone checks pending (camera, library and photo files could not be tested
+on the laptop): add, replace and delete on the exercise page; thumbnails in the Exercises list, the
+pickers and the workout overview; large on the logging screen; full screen with zoom. The new file is
+saved before the old one is deleted, so a failure never loses a photo.
 - ✅ Take a photo of a machine → thumbnail in the catalogue and overview, large on the logging
   screen, full screen on tap.
 - ✅ Replace and delete work. A variant without a photo shows its parent's.

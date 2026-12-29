@@ -1,8 +1,10 @@
 import { asc, eq, inArray, max } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 
 import { newId } from '@/db/ids';
 import { exercises, sets, workoutExercises, type Exercise } from '@/db/schema';
 import type { AppDb } from '@/db/types';
+import { effectivePhoto } from '@/domain/photos';
 
 import { done, fail, ok, type Result } from './result';
 import { getWorkout } from './workouts';
@@ -11,16 +13,25 @@ import { getWorkout } from './workouts';
 
 export type LoggedSet = typeof sets.$inferSelect;
 export type WorkoutExercise = typeof workoutExercises.$inferSelect;
-export type WorkoutExerciseDetail = { workoutExercise: WorkoutExercise; exercise: Exercise; sets: LoggedSet[] };
+export type WorkoutExerciseDetail = {
+  workoutExercise: WorkoutExercise;
+  exercise: Exercise;
+  /** The exercise's photo, or its parent's. */
+  photoFile: string | null;
+  sets: LoggedSet[];
+};
+
+const parents = alias(exercises, 'parents');
 
 export const NOTES_MAX_LENGTH = 500;
 
 /** Every exercise in the workout (in order) with its sets (in order). */
 export function listWorkoutExercises(db: AppDb, workoutId: string): WorkoutExerciseDetail[] {
   const rows = db
-    .select({ workoutExercise: workoutExercises, exercise: exercises })
+    .select({ workoutExercise: workoutExercises, exercise: exercises, parentPhoto: parents.photoFile })
     .from(workoutExercises)
     .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .leftJoin(parents, eq(exercises.parentId, parents.id))
     .where(eq(workoutExercises.workoutId, workoutId))
     .orderBy(asc(workoutExercises.orderIndex))
     .all();
@@ -37,14 +48,20 @@ export function listWorkoutExercises(db: AppDb, workoutId: string): WorkoutExerc
     )
     .orderBy(asc(sets.setIndex))
     .all();
-  return rows.map((r) => ({ ...r, sets: allSets.filter((s) => s.workoutExerciseId === r.workoutExercise.id) }));
+  return rows.map(({ workoutExercise, exercise, parentPhoto }) => ({
+    workoutExercise,
+    exercise,
+    photoFile: effectivePhoto(exercise, { photoFile: parentPhoto }),
+    sets: allSets.filter((s) => s.workoutExerciseId === workoutExercise.id),
+  }));
 }
 
 export function getWorkoutExercise(db: AppDb, workoutExerciseId: string): WorkoutExerciseDetail | undefined {
   const row = db
-    .select({ workoutExercise: workoutExercises, exercise: exercises })
+    .select({ workoutExercise: workoutExercises, exercise: exercises, parentPhoto: parents.photoFile })
     .from(workoutExercises)
     .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .leftJoin(parents, eq(exercises.parentId, parents.id))
     .where(eq(workoutExercises.id, workoutExerciseId))
     .get();
   if (!row) return undefined;
@@ -54,7 +71,8 @@ export function getWorkoutExercise(db: AppDb, workoutExerciseId: string): Workou
     .where(eq(sets.workoutExerciseId, workoutExerciseId))
     .orderBy(asc(sets.setIndex))
     .all();
-  return { ...row, sets: logged };
+  const { workoutExercise, exercise, parentPhoto } = row;
+  return { workoutExercise, exercise, photoFile: effectivePhoto(exercise, { photoFile: parentPhoto }), sets: logged };
 }
 
 /** Appends an exercise to the end of the workout. Returns the new workout-exercise id. */

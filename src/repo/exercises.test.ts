@@ -15,8 +15,11 @@ import {
   getUsage,
   getVariants,
   setArchived,
+  setPhotoFile,
   updateExercise,
 } from './exercises';
+import { addExerciseToWorkout, getWorkoutExercise, listWorkoutExercises } from './workout-exercises';
+import { startWorkout } from './workouts';
 
 // expo-crypto is native; in tests use Node's UUID generator instead.
 jest.mock('@/db/ids', () => ({
@@ -181,5 +184,39 @@ describe('the database itself still guards against mistakes', () => {
     logWorkoutWith(db, LAT_PULLDOWN.id);
     expect(() => db.delete(exercises).where(eq(exercises.id, LAT_PULLDOWN.id)).run()).toThrow(/constraint/i);
     expect(db.get<{ foreign_keys: number }>(sql`PRAGMA foreign_keys`)?.foreign_keys).toBe(1);
+  });
+});
+
+describe('photos', () => {
+  it('returns the previous file name, so its file can be deleted', async () => {
+    const db = await createTestDb({ seed: true });
+    const id = BENCH_PRESS.id!;
+    expect(setPhotoFile(db, id, 'a.jpg')).toEqual({ ok: true, value: null });
+    expect(setPhotoFile(db, id, 'b.jpg')).toEqual({ ok: true, value: 'a.jpg' });
+    expect(getExercise(db, id)?.photoFile).toBe('b.jpg');
+    expect(setPhotoFile(db, id, null)).toEqual({ ok: true, value: 'b.jpg' });
+    expect(setPhotoFile(db, 'nope', 'c.jpg').ok).toBe(false);
+  });
+
+  it('survives editing the exercise', async () => {
+    const db = await createTestDb({ seed: true });
+    const id = BENCH_PRESS.id!;
+    setPhotoFile(db, id, 'a.jpg');
+    expect(updateExercise(db, id, draft({ name: 'Flat Bench', mechanic: 'compound', equipment: 'barbell' })).ok).toBe(true);
+    expect(getExercise(db, id)).toMatchObject({ name: 'Flat Bench', photoFile: 'a.jpg' });
+  });
+
+  it('shows the parent’s photo for a variant in a workout, until it has its own', async () => {
+    const db = await createTestDb({ seed: true });
+    const workout = startWorkout(db);
+    if (!workout.ok) throw new Error(workout.error);
+    for (const id of [INCLINE_BENCH_PRESS.id!, LAT_PULLDOWN.id!]) addExerciseToWorkout(db, workout.value, id);
+    const shown = () => listWorkoutExercises(db, workout.value).map((i) => i.photoFile);
+    expect(shown()).toEqual([null, null]);
+    setPhotoFile(db, BENCH_PRESS.id!, 'bench.jpg');
+    expect(shown()).toEqual(['bench.jpg', null]);
+    setPhotoFile(db, INCLINE_BENCH_PRESS.id!, 'incline.jpg');
+    const [first] = listWorkoutExercises(db, workout.value);
+    expect(getWorkoutExercise(db, first.workoutExercise.id)?.photoFile).toBe('incline.jpg');
   });
 });

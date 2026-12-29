@@ -9,6 +9,7 @@ import { dismissKeyboardOnScroll } from '@/components/ui/keyboard';
 import { Notice } from '@/components/ui/notice';
 import { db } from '@/db/client';
 import { buildCatalogue } from '@/domain/grouping';
+import { photoMap } from '@/domain/photos';
 import { useColors } from '@/hooks/use-colors';
 import { catalogueQuery } from '@/repo/exercises';
 import { routes } from '@/routes';
@@ -25,6 +26,7 @@ export default function ExercisesScreen() {
     () => buildCatalogue(data, { query, includeArchived: showArchived }),
     [data, query, showArchived],
   );
+  const photos = useMemo(() => photoMap(data), [data]);
   const loaded = updatedAt !== undefined;
 
   const header = (
@@ -72,6 +74,7 @@ export default function ExercisesScreen() {
           <ExerciseRow
             exercise={item.exercise}
             isVariant={item.isVariant}
+            photoFile={photos.get(item.exercise.id)}
             onPress={() => router.push(routes.exercise(item.exercise.id))}
           />
         )

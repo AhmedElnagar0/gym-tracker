@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LargePhoto } from '@/components/exercise-photo';
 import { SetEntryPanel } from '@/components/set-entry-panel';
 import { PendingSetRow, SetRow } from '@/components/set-row';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,7 @@ export default function LogExerciseScreen() {
     );
   }
 
-  const { workoutExercise: we, exercise, sets: logged, last } = detail;
+  const { workoutExercise: we, exercise, photoFile, sets: logged, last } = detail;
   const lastSets = last?.sets ?? [];
   // The plan was made at the end of the last session, for this one.
   const plan = {
@@ -123,6 +124,8 @@ export default function LogExerciseScreen() {
         contentContainerStyle={styles.content}
         {...dismissKeyboardOnScroll}
         automaticallyAdjustKeyboardInsets>
+        {/* Hidden while the number pad is open: the sets need the space. */}
+        {!panelOpen ? <LargePhoto exerciseId={exercise.id} name={exercise.name} fileName={photoFile} /> : null}
         <Text style={[styles.meta, { color: c.textMuted }]}>
           {EQUIPMENT_LABELS[exercise.equipment]} · weights in {loadLabel(exercise.equipment)}
           {exercise.isUnilateral ? ' · reps per side' : ''}

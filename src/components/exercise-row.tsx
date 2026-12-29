@@ -6,14 +6,19 @@ import { EQUIPMENT_LABELS } from '@/domain/constants';
 import { useColors } from '@/hooks/use-colors';
 import { fontSize, spacing, TAP_TARGET } from '@/theme';
 
+import { ExerciseThumb } from './exercise-photo';
+
 /** One exercise in a list. Variants are indented under their parent. */
 export function ExerciseRow({
   exercise,
   isVariant,
+  photoFile,
   onPress,
 }: {
   exercise: Exercise;
   isVariant: boolean;
+  /** The photo to show (its own, or its parent's). */
+  photoFile?: string | null;
   onPress: () => void;
 }) {
   const c = useColors();
@@ -43,6 +48,7 @@ export function ExerciseRow({
           {details}
         </Text>
       </View>
+      <ExerciseThumb fileName={photoFile} />
       <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
     </Pressable>
   );

@@ -12,6 +12,7 @@ export const routes = {
   newVariant: (parentId: string): Href => ({ pathname: '/exercise/new', params: { parentId } }),
   exercise: (id: string): Href => ({ pathname: '/exercise/[id]', params: { id } }),
   editExercise: (id: string): Href => ({ pathname: '/exercise/[id]/edit', params: { id } }),
+  exercisePhoto: (id: string): Href => ({ pathname: '/exercise/[id]/photo', params: { id } }),
   workout: (id: string): Href => ({ pathname: '/workout/[id]', params: { id } }),
   addExerciseToWorkout: (workoutId: string): Href => ({ pathname: '/workout/[id]/add-exercise', params: { id: workoutId } }),
   addExerciseByMuscle: (workoutId: string, muscle: MuscleGroup): Href => ({
