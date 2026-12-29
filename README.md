@@ -1,6 +1,6 @@
 # Gym Tracker
 
-A personal, local-only workout tracker for iPhone, built with Expo (SDK 57) and run in
+A personal, local-only workout tracker for iPhone, built with Expo (SDK 58) and run in
 **Expo Go**. No backend, no accounts, no cloud sync: all data lives in SQLite on the phone.
 
 - Plan and milestones: [docs/PLAN.md](docs/PLAN.md)
@@ -22,8 +22,9 @@ Scan the QR code with the iPhone Camera app.
 
 `npm run phone` is `expo start --tunnel --port 8083`:
 - **Tunnel:** on restricted networks (workplace or guest Wi-Fi) the phone can't reach the
-  laptop directly, and scanning just times out. Expo relays the connection through ngrok
-  (`@expo/ngrok`, a dev dependency).
+  laptop directly, and scanning just times out. Expo relays the connection through its own
+  tunnel, which needs `npx expo login` first. If it fails, `npx expo start --tunnel ngrok --port 8083`
+  uses the older ngrok relay (`@expo/ngrok`, a dev dependency).
 - **Port 8083:** the default 8081 is taken by another application on the development machine.
 
 On a home network where phone and laptop share the same Wi-Fi, plain `npx expo start` is faster.

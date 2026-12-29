@@ -12,15 +12,19 @@ M4 done, 2026-10-22: all checkpoint steps passed on the iPhone. Add-exercise by 
 M5 done, 2026-10-22: all six checkpoint steps passed on the iPhone.
 M6 done, 2026-10-22: all six checkpoint steps passed on the iPhone. The MVP logging core (M0–M6)
 is complete. Next: select-on-tap in the number pad (user request), then M7 (splits).
-Decisions so far: Path A (Expo SDK 57 + App Store Expo Go), leaf-only rule relaxed,
+SDK 58 upgrade, 2026-12-29: the App Store Expo Go on the iPhone moved to SDK 58, so the project
+followed. Automated checks pass and the user confirmed it works on the iPhone. A new EAS Update
+(runtime `exposdk:58.0.0`) must be published for the gym copy to open in the new Expo Go.
+Decisions so far: Path A (Expo SDK 58 + App Store Expo Go), leaf-only rule relaxed,
 export/restore in MVP, kg only, Zustand dropped.
 
 ---
 
 ## 1. Platform and the gym-launch gate
 
-The project is on SDK 57, the version the App Store Expo Go on your iPhone supports
-(checked on the phone, 2026-10-20; one Expo docs page still says "stops at 54", which is stale).
+The project is on SDK 58, the version the App Store Expo Go on your iPhone supports
+(checked on the phone, 2026-12-29; it was SDK 57 until then). Each App Store Expo Go supports one
+SDK, so an automatic update of Expo Go can force an upgrade here.
 The SDK must not be upgraded until Expo Go on the phone supports the new version.
 Expo Go loads the app's code from either the laptop's dev server or a published EAS Update.
 At the gym there is no laptop, so the app is opened from a published EAS Update.
@@ -175,7 +179,7 @@ all built from the seeded exercises.
 
 ## 6. Stack
 
-Expo SDK 57 · TypeScript strict · Expo Router (stable JS tabs) · expo-sqlite + Drizzle ORM
+Expo SDK 58 · TypeScript strict · Expo Router (stable JS tabs) · expo-sqlite + Drizzle ORM
 0.45.4 / drizzle-kit 0.31.11 (exact pins; the stable line, not the 1.0 release candidate)
 · expo-crypto · expo-image · expo-image-picker · expo-image-manipulator · expo-file-system ·
 expo-sharing · expo-document-picker · fflate · Jest (jest-expo) for pure logic.

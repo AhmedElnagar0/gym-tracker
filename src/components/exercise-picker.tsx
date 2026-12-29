@@ -56,7 +56,7 @@ function MuscleGroupList({ onOpen }: { onOpen: (muscle: MuscleGroup) => void }) 
       data={updatedAt ? groups : []}
       keyExtractor={(g) => g.muscle}
       contentContainerStyle={styles.list}
-      ListEmptyComponent={updatedAt ? <Notice title="No exercises" body="Add some on the Exercises tab." /> : null}
+      ListEmptyComponent={updatedAt ? <Notice title="No exercises" body="Add some on the Exercises tab." /> : undefined}
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
@@ -86,7 +86,7 @@ export function MuscleExercisesList({ muscle, onPick }: { muscle: MuscleGroup; o
       data={updatedAt ? rows : []}
       keyExtractor={(row) => row.key}
       contentInsetAdjustmentBehavior="automatic"
-      ListEmptyComponent={updatedAt ? <Notice title="No exercises here" body="Add some on the Exercises tab." /> : null}
+      ListEmptyComponent={updatedAt ? <Notice title="No exercises here" body="Add some on the Exercises tab." /> : undefined}
       renderItem={({ item }) =>
         item.kind === 'mechanic' ? (
           <Text style={[styles.mechanic, { color: c.textMuted }]}>{item.title}</Text>

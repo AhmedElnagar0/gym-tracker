@@ -37,7 +37,9 @@ export default function RootLayout() {
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <ReloadDataContext.Provider value={reloadData}>
         <StatusBar style="auto" />
-        <Stack key={generation}>
+        {/* Opaque headers: from SDK 58 they are see-through on iOS 26+, and content would sit
+            underneath them on screens whose root isn't a scroll view (e.g. logging). */}
+        <Stack key={generation} screenOptions={{ headerTransparent: false }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack>
       </ReloadDataContext.Provider>

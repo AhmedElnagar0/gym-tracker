@@ -88,7 +88,7 @@ export async function createBackupFile(): Promise<{ file: File; manifest: Backup
   }
   const file = new File(Paths.cache, backupFileName(createdAt));
   file.create();
-  file.write(zip);
+  file.writeSync(zip);
   return { file, manifest };
 }
 
@@ -109,7 +109,7 @@ function replacePhotos(photos: BackupPhoto[]): void {
   for (const p of photos) {
     const file = new File(dir, p.name);
     file.create();
-    file.write(p.bytes);
+    file.writeSync(p.bytes);
   }
 }
 

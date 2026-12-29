@@ -6,10 +6,12 @@ import type { ColorValue } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+// React Native's ColorValue also allows null and numbers, which Ionicons' types don't list.
+type IconColor = ComponentProps<typeof Ionicons>['color'];
 
 function icon(name: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color} size={size} />;
+    return <Ionicons name={name} color={color as IconColor} size={size} />;
   };
 }
 
