@@ -9,6 +9,7 @@ import {
   MECHANIC_LABELS,
   MUSCLE_GROUPS,
   MUSCLE_GROUP_LABELS,
+  type MuscleGroup,
 } from '@/domain/constants';
 import { loadLabel } from '@/domain/conventions';
 import { type DraftErrors, type ExerciseDraft, NAME_MAX_LENGTH, VARIANT_LABEL_MAX_LENGTH } from '@/domain/validation';
@@ -21,7 +22,7 @@ import { ChoiceChips } from './ui/choice-chips';
 import { Field } from './ui/field';
 
 export type ExerciseFormMode =
-  | { kind: 'create' }
+  | { kind: 'create'; muscleGroup?: MuscleGroup }
   | { kind: 'variant'; parent: Exercise }
   | { kind: 'edit'; exercise: Exercise; parent: Exercise | null; equipmentLocked: boolean };
 
@@ -32,7 +33,7 @@ const equipmentChoices = EQUIPMENT.map((value) => ({ value, label: EQUIPMENT_LAB
 function initialDraft(mode: ExerciseFormMode): ExerciseDraft {
   switch (mode.kind) {
     case 'create':
-      return { name: '', variantLabel: null, muscleGroup: null, mechanic: null, equipment: null, isUnilateral: false };
+      return { name: '', variantLabel: null, muscleGroup: mode.muscleGroup ?? null, mechanic: null, equipment: null, isUnilateral: false };
     case 'variant':
       return {
         name: '',

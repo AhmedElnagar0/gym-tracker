@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, SectionList, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { db } from '@/db/client';
 import type { Exercise } from '@/db/schema';
@@ -13,11 +13,13 @@ import { catalogueQuery } from '@/repo/exercises';
 import { fontSize, spacing, TAP_TARGET } from '@/theme';
 
 import { ExerciseRow } from './exercise-row';
+import { Button } from './ui/button';
 import { dismissKeyboardOnScroll } from './ui/keyboard';
 import { Notice } from './ui/notice';
 import { Segmented } from './ui/segmented';
 
-// Choosing an exercise to add (to a workout or to a split day). Two ways in:
+// Finding an exercise: to open it (Exercises tab) or to add it (to a workout or to a
+// split day). Two ways in:
 // "By muscle" lists the muscle groups, and tapping one opens a screen with just its
 // exercises; "All exercises" is the full grouped list with search.
 
@@ -27,13 +29,22 @@ const MODES = [
   { value: 'all', label: 'All exercises' },
 ] as const;
 
-/** The add-exercise screen's body: the switch plus whichever list is selected. */
+const emptyBody = (canAdd: boolean) => (canAdd ? 'Add one with “New exercise”.' : 'Add some on the Exercises tab.');
+
+/**
+ * The screen's body: the switch plus whichever list is selected. With `onNew` there is a
+ * "New exercise" button; with `canShowArchived` the full list can include archived ones.
+ */
 export function ExercisePicker({
   onPick,
   onOpenMuscle,
+  onNew,
+  canShowArchived = false,
 }: {
   onPick: (exercise: Exercise) => void;
   onOpenMuscle: (muscle: MuscleGroup) => void;
+  onNew?: () => void;
+  canShowArchived?: boolean;
 }) {
   const c = useColors();
   const [mode, setMode] = useState<Mode>('muscle');
@@ -41,23 +52,34 @@ export function ExercisePicker({
     <View style={[styles.flex, { backgroundColor: c.background }]}>
       <View style={styles.switch}>
         <Segmented options={MODES} value={mode} onChange={setMode} />
+        {onNew ? <Button title="New exercise" onPress={onNew} /> : null}
       </View>
-      {mode === 'muscle' ? <MuscleGroupList onOpen={onOpenMuscle} /> : <AllExercisesList onPick={onPick} />}
+      {mode === 'muscle' ? (
+        <MuscleGroupList onOpen={onOpenMuscle} canAdd={onNew !== undefined} />
+      ) : (
+        <AllExercisesList onPick={onPick} canAdd={onNew !== undefined} canShowArchived={canShowArchived} />
+      )}
     </View>
   );
 }
 
 /** Just the main muscle groups that have exercises, with how many each has. */
-function MuscleGroupList({ onOpen }: { onOpen: (muscle: MuscleGroup) => void }) {
+function MuscleGroupList({ onOpen, canAdd }: { onOpen: (muscle: MuscleGroup) => void; canAdd: boolean }) {
   const c = useColors();
-  const { data, updatedAt } = useLiveQuery(catalogueQuery(db));
+  const { data, updatedAt, error } = useLiveQuery(catalogueQuery(db));
   const groups = useMemo(() => muscleGroupList(data), [data]);
   return (
     <FlatList
       data={updatedAt ? groups : []}
       keyExtractor={(g) => g.muscle}
       contentContainerStyle={styles.list}
-      ListEmptyComponent={updatedAt ? <Notice title="No exercises" body="Add some on the Exercises tab." /> : undefined}
+      ListEmptyComponent={
+        error ? (
+          <Notice title="Couldn’t load exercises" body={error.message} />
+        ) : updatedAt ? (
+          <Notice title="No exercises" body={emptyBody(canAdd)} />
+        ) : undefined
+      }
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
@@ -74,7 +96,15 @@ function MuscleGroupList({ onOpen }: { onOpen: (muscle: MuscleGroup) => void }) 
 }
 
 /** One muscle group's exercises: compound then isolation, variants under their parent. */
-export function MuscleExercisesList({ muscle, onPick }: { muscle: MuscleGroup; onPick: (exercise: Exercise) => void }) {
+export function MuscleExercisesList({
+  muscle,
+  onPick,
+  onNew,
+}: {
+  muscle: MuscleGroup;
+  onPick: (exercise: Exercise) => void;
+  onNew?: () => void;
+}) {
   const c = useColors();
   const { data, updatedAt } = useLiveQuery(catalogueQuery(db));
   const rows = useMemo(
@@ -88,7 +118,20 @@ export function MuscleExercisesList({ muscle, onPick }: { muscle: MuscleGroup; o
       data={updatedAt ? rows : []}
       keyExtractor={(row) => row.key}
       contentInsetAdjustmentBehavior="automatic"
-      ListEmptyComponent={updatedAt ? <Notice title="No exercises here" body="Add some on the Exercises tab." /> : undefined}
+      ListHeaderComponent={
+        onNew ? (
+          <View style={styles.header}>
+            <Button title="New exercise" onPress={onNew} />
+          </View>
+        ) : undefined
+      }
+      ListEmptyComponent={
+        updatedAt ? (
+          <View style={styles.empty}>
+            <Notice title="No exercises here" body={emptyBody(onNew !== undefined)} />
+          </View>
+        ) : undefined
+      }
       renderItem={({ item }) =>
         item.kind === 'mechanic' ? (
           <Text style={[styles.mechanic, { color: c.textMuted }]}>{item.title}</Text>
@@ -105,12 +148,24 @@ export function MuscleExercisesList({ muscle, onPick }: { muscle: MuscleGroup; o
   );
 }
 
-/** Every non-archived exercise, grouped as in the catalogue, with search. */
-function AllExercisesList({ onPick }: { onPick: (exercise: Exercise) => void }) {
+/** Every exercise under its muscle group, with search. Archived ones only on request. */
+function AllExercisesList({
+  onPick,
+  canAdd,
+  canShowArchived,
+}: {
+  onPick: (exercise: Exercise) => void;
+  canAdd: boolean;
+  canShowArchived: boolean;
+}) {
   const c = useColors();
   const [query, setQuery] = useState('');
-  const { data, updatedAt } = useLiveQuery(catalogueQuery(db));
-  const sections = useMemo(() => buildCatalogue(data, { query }), [data, query]);
+  const [showArchived, setShowArchived] = useState(false);
+  const { data, updatedAt, error } = useLiveQuery(catalogueQuery(db));
+  const sections = useMemo(
+    () => buildCatalogue(data, { query, includeArchived: showArchived }),
+    [data, query, showArchived],
+  );
   const photos = useMemo(() => photoMap(data), [data]);
 
   return (
@@ -131,8 +186,15 @@ function AllExercisesList({ onPick }: { onPick: (exercise: Exercise) => void }) 
             autoCorrect={false}
             returnKeyType="search"
           />
+          {canShowArchived ? (
+            <View style={styles.archivedRow}>
+              <Text style={[styles.archivedLabel, { color: c.text }]}>Show archived</Text>
+              <Switch accessibilityLabel="Show archived" value={showArchived} onValueChange={setShowArchived} />
+            </View>
+          ) : null}
+          {error ? <Notice title="Couldn’t load exercises" body={error.message} /> : null}
           {updatedAt && sections.length === 0 ? (
-            <Notice title="No matches" body="Create new exercises on the Exercises tab." />
+            <Notice title={query ? 'No matches' : 'No exercises'} body={emptyBody(canAdd)} />
           ) : null}
         </View>
       }
@@ -157,7 +219,10 @@ function AllExercisesList({ onPick }: { onPick: (exercise: Exercise) => void }) 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  switch: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  switch: { paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: spacing.md },
+  empty: { paddingHorizontal: spacing.md },
+  archivedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  archivedLabel: { fontSize: fontSize.body },
   list: { padding: spacing.md, gap: spacing.sm },
   muscleRow: {
     minHeight: TAP_TARGET + 8,

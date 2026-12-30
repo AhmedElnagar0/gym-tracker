@@ -8,7 +8,12 @@ import type { MuscleGroup } from '@/domain/constants';
 
 export const routes = {
   backup: (): Href => '/backup',
-  newExercise: (): Href => '/exercise/new',
+  /** `muscle` preselects the muscle group. With `splitDay`, the new exercise is also added to that day. */
+  newExercise: (from: { muscle?: MuscleGroup; splitDay?: { splitId: string; dayId: string } } = {}): Href => ({
+    pathname: '/exercise/new',
+    params: { ...(from.muscle ? { muscle: from.muscle } : {}), ...from.splitDay },
+  }),
+  exercisesByMuscle: (muscle: MuscleGroup): Href => ({ pathname: '/exercise/muscle/[muscle]', params: { muscle } }),
   newVariant: (parentId: string): Href => ({ pathname: '/exercise/new', params: { parentId } }),
   exercise: (id: string): Href => ({ pathname: '/exercise/[id]', params: { id } }),
   editExercise: (id: string): Href => ({ pathname: '/exercise/[id]/edit', params: { id } }),

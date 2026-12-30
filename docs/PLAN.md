@@ -168,6 +168,10 @@ the split itself is untouched.
 **Exercise detail.** Two segments, **Details** and **History**. History lists every session
 with that exercise (date, sets, note), newest first.
 
+**Exercises tab and pickers (user request, 2026-12-30).** The Exercises tab opens on the muscle groups,
+like the pickers ("By muscle" / "All exercises" with search and "Show archived"). The split-day picker
+has "New exercise", which creates it and adds it to the day.
+
 **Catalogue grouping.** Muscle group → Compound / Isolation → exercise, with variants indented
 under their parent. A search box filters it. The exercise picker uses the same grouping.
 

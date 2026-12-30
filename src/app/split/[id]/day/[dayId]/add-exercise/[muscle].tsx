@@ -1,9 +1,10 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 
 import { MuscleExercisesList } from '@/components/exercise-picker';
 import { Notice } from '@/components/ui/notice';
 import { Screen } from '@/components/ui/screen';
 import { isMuscleGroup, MUSCLE_GROUP_LABELS } from '@/domain/constants';
+import { routes } from '@/routes';
 import { addExerciseToDayAndReturn } from '@/split-flow';
 
 /** One muscle group's exercises; tapping one adds it to the split day. */
@@ -22,7 +23,11 @@ export default function AddSplitExerciseByMuscleScreen() {
   return (
     <>
       <Stack.Screen options={{ title: MUSCLE_GROUP_LABELS[muscle] }} />
-      <MuscleExercisesList muscle={muscle} onPick={(exercise) => addExerciseToDayAndReturn(id, dayId, exercise.id)} />
+      <MuscleExercisesList
+        muscle={muscle}
+        onPick={(exercise) => addExerciseToDayAndReturn(id, dayId, exercise.id)}
+        onNew={() => router.push(routes.newExercise({ muscle, splitDay: { splitId: id, dayId } }))}
+      />
     </>
   );
 }
