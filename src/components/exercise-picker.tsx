@@ -29,11 +29,11 @@ const MODES = [
   { value: 'all', label: 'All exercises' },
 ] as const;
 
-const emptyBody = (canAdd: boolean) => (canAdd ? 'Add one with “New exercise”.' : 'Add some on the Exercises tab.');
+const EMPTY_BODY = 'Add one with “New exercise”.';
 
 /**
- * The screen's body: the switch plus whichever list is selected. With `onNew` there is a
- * "New exercise" button; with `canShowArchived` the full list can include archived ones.
+ * The screen's body: the switch plus whichever list is selected. With
+ * `canShowArchived` the full list can include archived ones.
  */
 export function ExercisePicker({
   onPick,
@@ -43,7 +43,7 @@ export function ExercisePicker({
 }: {
   onPick: (exercise: Exercise) => void;
   onOpenMuscle: (muscle: MuscleGroup) => void;
-  onNew?: () => void;
+  onNew: () => void;
   canShowArchived?: boolean;
 }) {
   const c = useColors();
@@ -52,19 +52,19 @@ export function ExercisePicker({
     <View style={[styles.flex, { backgroundColor: c.background }]}>
       <View style={styles.switch}>
         <Segmented options={MODES} value={mode} onChange={setMode} />
-        {onNew ? <Button title="New exercise" onPress={onNew} /> : null}
+        <Button title="New exercise" onPress={onNew} />
       </View>
       {mode === 'muscle' ? (
-        <MuscleGroupList onOpen={onOpenMuscle} canAdd={onNew !== undefined} />
+        <MuscleGroupList onOpen={onOpenMuscle} />
       ) : (
-        <AllExercisesList onPick={onPick} canAdd={onNew !== undefined} canShowArchived={canShowArchived} />
+        <AllExercisesList onPick={onPick} canShowArchived={canShowArchived} />
       )}
     </View>
   );
 }
 
 /** Just the main muscle groups that have exercises, with how many each has. */
-function MuscleGroupList({ onOpen, canAdd }: { onOpen: (muscle: MuscleGroup) => void; canAdd: boolean }) {
+function MuscleGroupList({ onOpen }: { onOpen: (muscle: MuscleGroup) => void }) {
   const c = useColors();
   const { data, updatedAt, error } = useLiveQuery(catalogueQuery(db));
   const groups = useMemo(() => muscleGroupList(data), [data]);
@@ -77,7 +77,7 @@ function MuscleGroupList({ onOpen, canAdd }: { onOpen: (muscle: MuscleGroup) => 
         error ? (
           <Notice title="Couldn’t load exercises" body={error.message} />
         ) : updatedAt ? (
-          <Notice title="No exercises" body={emptyBody(canAdd)} />
+          <Notice title="No exercises" body={EMPTY_BODY} />
         ) : undefined
       }
       renderItem={({ item }) => (
@@ -103,7 +103,7 @@ export function MuscleExercisesList({
 }: {
   muscle: MuscleGroup;
   onPick: (exercise: Exercise) => void;
-  onNew?: () => void;
+  onNew: () => void;
 }) {
   const c = useColors();
   const { data, updatedAt } = useLiveQuery(catalogueQuery(db));
@@ -119,16 +119,14 @@ export function MuscleExercisesList({
       keyExtractor={(row) => row.key}
       contentInsetAdjustmentBehavior="automatic"
       ListHeaderComponent={
-        onNew ? (
-          <View style={styles.header}>
-            <Button title="New exercise" onPress={onNew} />
-          </View>
-        ) : undefined
+        <View style={styles.header}>
+          <Button title="New exercise" onPress={onNew} />
+        </View>
       }
       ListEmptyComponent={
         updatedAt ? (
           <View style={styles.empty}>
-            <Notice title="No exercises here" body={emptyBody(onNew !== undefined)} />
+            <Notice title="No exercises here" body={EMPTY_BODY} />
           </View>
         ) : undefined
       }
@@ -151,11 +149,9 @@ export function MuscleExercisesList({
 /** Every exercise under its muscle group, with search. Archived ones only on request. */
 function AllExercisesList({
   onPick,
-  canAdd,
   canShowArchived,
 }: {
   onPick: (exercise: Exercise) => void;
-  canAdd: boolean;
   canShowArchived: boolean;
 }) {
   const c = useColors();
@@ -194,7 +190,7 @@ function AllExercisesList({
           ) : null}
           {error ? <Notice title="Couldn’t load exercises" body={error.message} /> : null}
           {updatedAt && sections.length === 0 ? (
-            <Notice title={query ? 'No matches' : 'No exercises'} body={emptyBody(canAdd)} />
+            <Notice title={query ? 'No matches' : 'No exercises'} body={EMPTY_BODY} />
           ) : null}
         </View>
       }
