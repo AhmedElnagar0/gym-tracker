@@ -168,7 +168,8 @@ the split itself is untouched.
 **Logging changes (user request, 2026-12-30).**
 - A set can be saved with a weight and no reps. It is stored with 0 reps, shown as "60 × –", and isn't
   counted as done: not in set counts, target progress, "last time" or finishing (which needs one done set).
-- Number pad keys act when touched, not when released, so typing with two thumbs loses no digits.
+- The number pad is one touch surface, not separate buttons: each finger that lands types one key at once,
+  so typing with two thumbs neither loses nor repeats digits. Gaps between keys count as the nearest key.
 - Pin stack machines and cables have micro pins (+1 / +2 kg), stored apart from the stack weight and
   shown as "50 + 2 × 8". Like the weight, the pin carries over to the next set.
 

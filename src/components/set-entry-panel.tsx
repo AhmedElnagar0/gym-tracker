@@ -100,7 +100,9 @@ export function SetEntryPanel({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${draft[name] || 'empty'}`}
         accessibilityState={{ selected: active }}
-        onPress={() => tapField(name)}
+        // On touch, not on release: a release can come after the first digit is already typed,
+        // and would select that digit so that the next one replaces it.
+        onPressIn={() => tapField(name)}
         style={[
           styles.box,
           besidePins && styles.besidePins,

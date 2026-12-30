@@ -3,6 +3,22 @@
 
 export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'backspace' | 'clear';
 
+/** The pad's layout: equal keys, row by row. */
+export const KEYPAD_ROWS: readonly (readonly KeypadKey[])[] = [
+  ['1', '2', '3'],
+  ['4', '5', '6'],
+  ['7', '8', '9'],
+  ['.', '0', 'backspace'],
+];
+
+/** The key at a point on the pad. Always the nearest one, so gaps and edges count too. */
+export function keyAt(x: number, y: number, pad: { width: number; height: number }): KeypadKey {
+  const cell = (position: number, length: number, cells: number) =>
+    Math.min(cells - 1, Math.max(0, Math.floor((position / length) * cells)));
+  const row = KEYPAD_ROWS[cell(y, pad.height, KEYPAD_ROWS.length)];
+  return row[cell(x, pad.width, row.length)];
+}
+
 export type KeypadRules = {
   /** Digits allowed before the decimal point. */
   maxIntegerDigits: number;

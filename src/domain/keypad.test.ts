@@ -1,4 +1,4 @@
-import { applyKey, type KeypadKey, keypadNumber, keypadText, pressKey, REPS_RULES, WEIGHT_RULES } from './keypad';
+import { applyKey, type KeypadKey, keypadNumber, keypadText, pressKey, REPS_RULES, WEIGHT_RULES, keyAt } from './keypad';
 
 // Presses keys one after another, starting from `start`.
 const type = (keys: KeypadKey[], rules = WEIGHT_RULES, start = '') =>
@@ -93,5 +93,30 @@ describe('fast typing', () => {
 
   it('keeps every digit when the first one replaces a selected value', () => {
     expect(typeInto('60', ['7', '2', '.', '5'])).toBe('72.5');
+  });
+});
+
+describe('keyAt', () => {
+  // As drawn on a phone: three 114-wide keys and four 60-high rows, 8 apart.
+  const pad = { width: 358, height: 264 };
+  const rows = ['123', '456', '789'];
+
+  it('finds each key over its whole area', () => {
+    rows.forEach((row, r) =>
+      [...row].forEach((key, k) => {
+        const [left, top] = [k * 122, r * 68];
+        for (const [x, y] of [[1, 1], [57, 30], [113, 59]]) expect(keyAt(left + x, top + y, pad)).toBe(key);
+      }),
+    );
+    expect(keyAt(57, 234, pad)).toBe('.');
+    expect(keyAt(179, 234, pad)).toBe('0');
+    expect(keyAt(301, 234, pad)).toBe('backspace');
+  });
+
+  it('gives the gaps and edges to a neighbouring key', () => {
+    expect(['4', '5']).toContain(keyAt(118, 98, pad));
+    expect(['5', '8']).toContain(keyAt(179, 132, pad));
+    expect(keyAt(-3, -3, pad)).toBe('1');
+    expect(keyAt(360, 266, pad)).toBe('backspace');
   });
 });
