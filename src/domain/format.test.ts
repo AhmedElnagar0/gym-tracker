@@ -54,7 +54,9 @@ describe('weights, sets and clock times', () => {
   });
 
   it('formats a set as weight × reps', () => {
-    expect(formatSet(62.5, 6)).toBe('62.5 × 6');
+    expect(formatSet({ weightKg: 62.5, reps: 6 })).toBe('62.5 × 6');
+    expect(formatSet({ weightKg: 50, microKg: 2, reps: 8 })).toBe('50 + 2 × 8');
+    expect(formatSet({ weightKg: 60, microKg: 0, reps: 0 })).toBe('60 × –');
   });
 
   it('formats a clock time with zero padding', () => {

@@ -82,3 +82,16 @@ describe('pressKey (selected value)', () => {
     expect(pressKey('62.5', false, 'backspace', WEIGHT_RULES)).toBe('62.');
   });
 });
+
+describe('fast typing', () => {
+  // What the entry panel does: every key works on the state the key before it left.
+  const typeInto = (value: string, keys: KeypadKey[]) =>
+    keys.reduce((s, key) => ({ value: pressKey(s.value, s.selected, key, WEIGHT_RULES), selected: false }), {
+      value,
+      selected: true,
+    }).value;
+
+  it('keeps every digit when the first one replaces a selected value', () => {
+    expect(typeInto('60', ['7', '2', '.', '5'])).toBe('72.5');
+  });
+});

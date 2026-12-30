@@ -1,0 +1,1 @@
+ALTER TABLE `sets` ADD `micro_kg` real DEFAULT 0 NOT NULL;

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SET_TYPES, type Equipment, type SetType } from '@/domain/constants';
-import { loadLabel } from '@/domain/conventions';
-import { formatSet } from '@/domain/format';
+import { hasMicroPins, loadLabel, MICRO_PINS_KG } from '@/domain/conventions';
+import { formatSet, type SetNumbers } from '@/domain/format';
 import { type KeypadKey, keypadNumber, pressKey, REPS_RULES, WEIGHT_RULES } from '@/domain/keypad';
-import { describePlan, type NextTimePlan, sameAsLastTimeHint, type SetNumbers } from '@/domain/progression';
+import { describePlan, type NextTimePlan, sameAsLastTimeHint } from '@/domain/progression';
 import { RPE_CHOICES, SET_TYPE_LABELS, type SetDraft, type SetErrors } from '@/domain/set-input';
 import { useColors } from '@/hooks/use-colors';
 import type { Result } from '@/repo/result';
@@ -20,7 +20,8 @@ type Field = 'weight' | 'reps';
 /**
  * Weight / reps entry with the large number pad, plus set type and optional RPE.
  * `onSave` writes to the database; on success a new-set panel resets for the next set
- * (keeping the weight), while an edit panel closes.
+ * (keeping the weight), while an edit panel closes. Reps may be left empty: the weight is
+ * saved and the set doesn't count as done until it has reps.
  */
 export function SetEntryPanel({
   title,
@@ -46,41 +47,51 @@ export function SetEntryPanel({
   onDelete?: () => void;
 }) {
   const c = useColors();
-  const [draft, setDraft] = useState<SetDraft>(initial);
-  // Start on reps when the weight is already filled in (carried over from the last set).
-  const [field, setField] = useState<Field>(initial.weight === '' ? 'weight' : 'reps');
-  // A selected value is replaced by the next key instead of being added to.
-  const [selected, setSelected] = useState(true);
-  const [errors, setErrors] = useState<SetErrors>({});
+  // One state object, always updated from its previous value: keys can arrive faster than
+  // the screen redraws, and each must see what the one before it did.
+  const [{ draft, field, selected, errors }, setState] = useState<{
+    draft: SetDraft;
+    field: Field;
+    /** A selected value is replaced by the next key instead of being added to. */
+    selected: boolean;
+    errors: SetErrors;
+  }>(() => ({
+    draft: initial,
+    // Start on reps when the weight is already filled in (carried over from the last set).
+    field: initial.weight === '' ? 'weight' : 'reps',
+    selected: true,
+    errors: {},
+  }));
+  const change = (changes: Partial<SetDraft>) => setState((s) => ({ ...s, draft: { ...s.draft, ...changes } }));
 
-  const press = (key: KeypadKey) => {
-    const rules = field === 'weight' ? WEIGHT_RULES : REPS_RULES;
-    setDraft((d) => ({ ...d, [field]: pressKey(d[field], selected, key, rules) }));
-    setSelected(false);
-    setErrors((e) => ({ ...e, [field]: undefined }));
-  };
-
-  const activate = (name: Field) => {
-    setField(name);
-    setSelected(true);
-  };
+  const press = (key: KeypadKey) =>
+    setState((s) => {
+      const rules = s.field === 'weight' ? WEIGHT_RULES : REPS_RULES;
+      const value = pressKey(s.draft[s.field], s.selected, key, rules);
+      return {
+        ...s,
+        draft: { ...s.draft, [s.field]: value },
+        selected: false,
+        errors: { ...s.errors, [s.field]: undefined },
+      };
+    });
 
   // Tapping a field selects its value; tapping it again deselects, to correct a digit instead.
-  const tapField = (name: Field) => {
-    if (name === field) setSelected((s) => !s);
-    else activate(name);
-  };
+  const tapField = (name: Field) =>
+    setState((s) => ({ ...s, field: name, selected: name === s.field ? !s.selected : true }));
 
   const save = () => {
     const result = onSave(draft);
     if (!result.ok) {
-      setErrors(result.fields ?? {});
-      if (result.fields?.weight) activate('weight');
-      else if (result.fields?.reps) activate('reps');
+      const fields = result.fields ?? {};
+      const wrong: Field | null = fields.weight ? 'weight' : fields.reps ? 'reps' : null;
+      setState((s) => ({ ...s, errors: fields, ...(wrong ? { field: wrong, selected: true } : {}) }));
     }
   };
 
-  const fieldBox = (name: Field, label: string, unit: string) => {
+  const pins = hasMicroPins(equipment);
+
+  const fieldBox = (name: Field, label: string, unit: string, besidePins = false) => {
     const active = field === name;
     const error = errors[name];
     const highlighted = active && selected && draft[name] !== '';
@@ -92,10 +103,13 @@ export function SetEntryPanel({
         onPress={() => tapField(name)}
         style={[
           styles.box,
+          besidePins && styles.besidePins,
           { backgroundColor: c.surface, borderColor: error ? c.danger : active ? c.accent : c.border },
         ]}>
         <Text style={[styles.boxLabel, { color: c.textMuted }]}>{label}</Text>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={[
             styles.boxValue,
             { color: highlighted ? '#FFFFFF' : draft[name] ? c.text : c.textMuted },
@@ -112,6 +126,7 @@ export function SetEntryPanel({
 
   const hint = sameAsLastTimeHint(plan, lastTime, {
     weightKg: keypadNumber(draft.weight),
+    microKg: draft.microKg,
     reps: keypadNumber(draft.reps),
   });
   const planText = describePlan(plan);
@@ -121,13 +136,18 @@ export function SetEntryPanel({
       <View style={styles.titleRow}>
         <Text style={[styles.title, { color: c.text }]}>{title}</Text>
         <Text style={[styles.lastTime, { color: c.textMuted }]}>
-          {lastTime ? `Last time ${formatSet(lastTime.weightKg, lastTime.reps)}` : 'Not done last time'}
+          {lastTime ? `Last time ${formatSet(lastTime)}` : 'Not done last time'}
           {planText ? ` · planned ${planText}` : ''}
         </Text>
       </View>
       <View style={styles.boxes}>
-        {fieldBox('weight', 'Weight', loadLabel(equipment))}
-        {fieldBox('reps', 'Reps', 'reps')}
+        <View style={styles.boxWrap}>
+          {fieldBox('weight', 'Weight', loadLabel(equipment), pins)}
+          {pins ? <MicroPins value={draft.microKg ?? 0} onChange={(microKg) => change({ microKg })} /> : null}
+        </View>
+        <View style={styles.boxWrap}>
+          {fieldBox('reps', 'Reps', draft.reps === '' ? 'empty = not done yet' : 'reps')}
+        </View>
       </View>
       {hint ? <Text style={[styles.hint, { color: c.accent }]}>⚠︎ {hint}</Text> : null}
 
@@ -135,14 +155,14 @@ export function SetEntryPanel({
         <ChoiceChips
           choices={SET_TYPES.map((value) => ({ value, label: SET_TYPE_LABELS[value] }))}
           value={draft.setType}
-          onChange={(setType: SetType) => setDraft((d) => ({ ...d, setType }))}
+          onChange={(setType: SetType) => change({ setType })}
         />
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
         <ChoiceChips
           choices={[{ value: 'none', label: 'No RPE' }, ...RPE_CHOICES.map((r) => ({ value: String(r), label: `RPE ${r}` }))]}
           value={draft.rpe === null ? 'none' : String(draft.rpe)}
-          onChange={(v) => setDraft((d) => ({ ...d, rpe: v === 'none' ? null : Number(v) }))}
+          onChange={(v) => change({ rpe: v === 'none' ? null : Number(v) })}
         />
       </ScrollView>
 
@@ -165,6 +185,30 @@ export function SetEntryPanel({
   );
 }
 
+/** Buttons for a micro pin on the stack, at the side of the weight box. Tap the active one to remove it. */
+function MicroPins({ value, onChange }: { value: number; onChange: (kg: number) => void }) {
+  const c = useColors();
+  return (
+    <View style={styles.pins}>
+      {MICRO_PINS_KG.filter((kg) => kg > 0).map((kg) => {
+        const active = kg === value;
+        return (
+          <Pressable
+            key={kg}
+            accessibilityRole="button"
+            accessibilityLabel={`Micro pin, plus ${kg} kg`}
+            accessibilityState={{ selected: active }}
+            hitSlop={{ right: spacing.sm }}
+            onPress={() => onChange(active ? 0 : kg)}
+            style={[styles.pin, { backgroundColor: active ? c.accent : c.background, borderColor: active ? c.accent : c.border }]}>
+            <Text style={[styles.pinLabel, { color: active ? '#FFFFFF' : c.text }]}>+{kg}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   panel: { borderTopWidth: 1, padding: spacing.md, gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.sm },
@@ -172,6 +216,11 @@ const styles = StyleSheet.create({
   lastTime: { flexShrink: 1, textAlign: 'right', fontSize: fontSize.small, fontVariant: ['tabular-nums'] },
   hint: { fontSize: fontSize.body, fontWeight: '600' },
   boxes: { flexDirection: 'row', gap: spacing.sm },
+  boxWrap: { flex: 1 },
+  besidePins: { paddingRight: 60 },
+  pins: { position: 'absolute', top: 6, bottom: 6, right: 6, width: 50, gap: spacing.xs },
+  pin: { flex: 1, borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  pinLabel: { fontSize: fontSize.body, fontWeight: '700' },
   box: { flex: 1, borderWidth: 2, borderRadius: 12, padding: spacing.sm, minHeight: 92 },
   boxLabel: { fontSize: fontSize.small, fontWeight: '600', textTransform: 'uppercase' },
   boxValue: {

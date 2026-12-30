@@ -1,15 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatSet, formatWeight } from '@/domain/format';
-import { SET_TYPE_LABELS } from '@/domain/set-input';
+import { formatSet, formatWeight, type SetNumbers } from '@/domain/format';
+import { isSetDone, SET_TYPE_LABELS } from '@/domain/set-input';
 import { useColors } from '@/hooks/use-colors';
 import type { LoggedSet } from '@/repo/workout-exercises';
 import { fontSize, spacing, TAP_TARGET } from '@/theme';
 
-type LastTime = { weightKg: number; reps: number } | undefined;
+type LastTime = SetNumbers | undefined;
 
-/** One logged set: "1   60 × 8   RPE 8   Warm-up", with last time's set beneath. Tap to edit. */
+/** One logged set: "1   60 × 8   RPE 8   Warm-up", with last time's set beneath. Tap to edit.
+ * A set without reps yet ("60 × –") is dashed, like the ones still to do. */
 export function SetRow({
   number,
   set,
@@ -24,23 +25,25 @@ export function SetRow({
   onPress: () => void;
 }) {
   const c = useColors();
-  const tags = [set.rpe !== null ? `RPE ${formatWeight(set.rpe)}` : null, set.setType !== 'working' ? SET_TYPE_LABELS[set.setType] : null]
+  const isDone = isSetDone(set);
+  const tags = [isDone ? null : 'Not done', set.rpe !== null ? `RPE ${formatWeight(set.rpe)}` : null, set.setType !== 'working' ? SET_TYPE_LABELS[set.setType] : null]
     .filter(Boolean)
     .join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Set ${number}: ${formatSet(set.weightKg, set.reps)}. Tap to edit.`}
+      accessibilityLabel={`Set ${number}: ${formatSet(set)}${isDone ? '' : ', not done yet'}. Tap to edit.`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        !isDone && styles.pending,
         { backgroundColor: selected || pressed ? c.surface : c.background, borderColor: selected ? c.accent : c.border },
       ]}>
       <Text style={[styles.number, { color: c.textMuted }]}>{number}</Text>
       <View style={styles.values}>
-        <Text style={[styles.value, { color: c.text }]}>{formatSet(set.weightKg, set.reps)}</Text>
+        <Text style={[styles.value, { color: isDone ? c.text : c.textMuted }]}>{formatSet(set)}</Text>
         {lastTime ? (
-          <Text style={[styles.last, { color: c.textMuted }]}>last time {formatSet(lastTime.weightKg, lastTime.reps)}</Text>
+          <Text style={[styles.last, { color: c.textMuted }]}>last time {formatSet(lastTime)}</Text>
         ) : null}
       </View>
       <Text style={[styles.tags, { color: c.textMuted }]} numberOfLines={1}>
@@ -57,7 +60,7 @@ export function PendingSetRow({ number, lastTime, onPress }: { number: number; l
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Set ${number}, not logged yet.${lastTime ? ` Last time ${formatSet(lastTime.weightKg, lastTime.reps)}.` : ''} Tap to log.`}
+      accessibilityLabel={`Set ${number}, not logged yet.${lastTime ? ` Last time ${formatSet(lastTime)}.` : ''} Tap to log.`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -68,7 +71,7 @@ export function PendingSetRow({ number, lastTime, onPress }: { number: number; l
       <View style={[styles.values, styles.grow]}>
         <Text style={[styles.value, { color: c.textMuted }]}>–</Text>
         {lastTime ? (
-          <Text style={[styles.last, { color: c.textMuted }]}>last time {formatSet(lastTime.weightKg, lastTime.reps)}</Text>
+          <Text style={[styles.last, { color: c.textMuted }]}>last time {formatSet(lastTime)}</Text>
         ) : null}
       </View>
       <Ionicons name="add-circle-outline" size={22} color={c.accent} />

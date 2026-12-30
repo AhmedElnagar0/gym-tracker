@@ -26,6 +26,11 @@ export function loadBasis(equipment: Equipment): LoadBasis {
   return LOAD_BASIS[equipment];
 }
 
+/** Micro-adjustment pins that fit on a pin stack, in kg. 0 = no pin. */
+export const MICRO_PINS_KG = [0, 1, 2] as const;
+
+export const hasMicroPins = (equipment: Equipment): boolean => LOAD_BASIS[equipment] === 'stack';
+
 /** Short unit label shown next to the weight input, e.g. "kg / side". */
 export function loadLabel(equipment: Equipment): string {
   switch (equipment) {

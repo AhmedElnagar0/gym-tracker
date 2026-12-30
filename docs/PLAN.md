@@ -111,7 +111,7 @@ next_increase_weight (0/1) · next_increase_reps (0/1)
 
 **sets**
 id · workout_exercise_id → workout_exercises (CASCADE) · set_index · weight_kg (≥ 0) ·
-reps (≥ 0) · rpe (nullable, 1–10) · set_type ('warmup'|'working'|'dropset'|'failure')
+reps (≥ 0; 0 = weight noted, set not done yet) · micro_kg (micro pins on a stack, default 0) · rpe (nullable, 1–10) · set_type ('warmup'|'working'|'dropset'|'failure')
 
 **splits**
 id · name · schedule_mode ('rotation'|'weekday') · is_active (at most one active)
@@ -164,6 +164,13 @@ the split itself is untouched.
   (variants count as separate exercises).
 - Input comes from a custom on-screen number pad with large keys. It allows one decimal point
   and shows the load basis label ("kg / side").
+
+**Logging changes (user request, 2026-12-30).**
+- A set can be saved with a weight and no reps. It is stored with 0 reps, shown as "60 × –", and isn't
+  counted as done: not in set counts, target progress, "last time" or finishing (which needs one done set).
+- Number pad keys act when touched, not when released, so typing with two thumbs loses no digits.
+- Pin stack machines and cables have micro pins (+1 / +2 kg), stored apart from the stack weight and
+  shown as "50 + 2 × 8". Like the weight, the pin carries over to the next set.
 
 **Exercise detail.** Two segments, **Details** and **History**. History lists every session
 with that exercise (date, sets, note), newest first.
@@ -359,6 +366,21 @@ saved before the old one is deleted, so a failure never loses a photo.
   screen, full screen on tap.
 - ✅ Replace and delete work. A variant without a photo shows its parent's.
 - ✅ Export, then delete Expo Go, reinstall and restore → photos come back.
+
+**M10 Accounts and cloud backup. Planned, not started (user request, 2026-12-30: implement later).**
+Goal: losing the phone no longer loses the history.
+- Optional account, signing in with a code sent by email (no passwords). Without one the app works as now.
+- The phone stays the main copy: logging never needs a connection. After a finished workout the existing
+  backup zip (database and photos) is uploaded, or as soon as the phone is online again.
+- Several recent backups are kept, so a bad one can't replace the only good one. Restoring uses the
+  existing checks and safety copy.
+- Hosted service, probably Supabase (check then: Expo Go support, free-plan limits, photo storage). Each
+  account can reach only its own files, enforced on the server, because this repo is public. No secret
+  keys in the app or the repo.
+- Needs from the user first: a Supabase account and project, and approval of the detailed plan.
+- For an App Store release: a privacy policy and deleting the account inside the app.
+- Not included: full sync between devices. It needs change tracking on every table and conflict rules, and
+  can use the same accounts later.
 
 ## 9. Alternative: static web app (PWA)
 

@@ -31,7 +31,7 @@ export function ExerciseHistory({ sessions, hasVariants }: { sessions: LastPerfo
           <View style={styles.text}>
             <Text style={[styles.date, { color: c.text }]}>{formatDate(workout.startedAt)}</Text>
             <Text style={[styles.sets, { color: c.text }]}>
-              {sets.map((s) => formatSet(s.weightKg, s.reps)).join(', ')}
+              {sets.map(formatSet).join(', ')}
             </Text>
             {workoutExercise.notes ? (
               <Text style={[styles.note, { color: c.textMuted }]}>“{workoutExercise.notes}”</Text>

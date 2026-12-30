@@ -59,6 +59,8 @@ Changing any of these later silently changes the meaning of existing history.
 |---|---|
 | Units | kg only. `weight_kg` stores exactly what was typed; it is never rounded on save. |
 | Load basis | Set by the exercise's equipment and shown next to the input. Barbell, EZ bar, trap bar, Smith machine, plate-loaded machine: **kg per side, plates only, bar excluded**. Dumbbell, kettlebell: kg per implement. Machine (pin stack), cable: the stack number. Bodyweight: added load, 0 = bodyweight only. See `src/domain/conventions.ts`. |
+| Micro pins | `micro_kg`: extra kg from micro-adjustment pins on a stack (machine, cable), 0 = none. Not included in `weight_kg`; the load is the sum. |
+| Sets not done | `reps` = 0 means the weight was noted but the set isn't done. Such sets are never counted. |
 | Locked equipment | An exercise's equipment can't change once it has logged sets. |
 | Unilateral | Reps are per side. |
 | Timestamps | Unix **seconds**. Use `nowUnix()` from `src/domain/time.ts`, never raw `Date.now()` (milliseconds). |

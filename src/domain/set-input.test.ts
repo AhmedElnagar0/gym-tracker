@@ -1,4 +1,4 @@
-import { type SetDraft, validateSet } from './set-input';
+import { isSetDone, type SetDraft, validateSet } from './set-input';
 
 const draft = (overrides: Partial<SetDraft> = {}): SetDraft => ({
   weight: '60',
@@ -12,7 +12,7 @@ describe('validateSet', () => {
   it('accepts a normal set', () => {
     expect(validateSet(draft({ weight: '62.5', rpe: 8.5 }))).toEqual({
       ok: true,
-      value: { weightKg: 62.5, reps: 8, rpe: 8.5, setType: 'working' },
+      value: { weightKg: 62.5, microKg: 0, reps: 8, rpe: 8.5, setType: 'working' },
     });
   });
 
@@ -20,11 +20,21 @@ describe('validateSet', () => {
     expect(validateSet(draft({ weight: '0' })).ok).toBe(true);
   });
 
-  it('requires weight and reps', () => {
-    expect(validateSet(draft({ weight: '', reps: '' }))).toMatchObject({
-      ok: false,
-      errors: { weight: expect.any(String), reps: expect.any(String) },
-    });
+  it('requires a weight', () => {
+    const result = validateSet(draft({ weight: '', reps: '' }));
+    expect(result).toEqual({ ok: false, errors: { weight: expect.any(String) } });
+  });
+
+  it('accepts a weight without reps, as a set that is not done', () => {
+    const result = validateSet(draft({ reps: '' }));
+    expect(result).toMatchObject({ ok: true, value: { weightKg: 60, reps: 0 } });
+    expect(isSetDone({ reps: 0 })).toBe(false);
+    expect(isSetDone({ reps: 1 })).toBe(true);
+  });
+
+  it('accepts the micro pins and nothing else', () => {
+    expect(validateSet(draft({ microKg: 2 }))).toMatchObject({ ok: true, value: { weightKg: 60, microKg: 2 } });
+    expect(validateSet(draft({ microKg: 5 }))).toMatchObject({ ok: false, errors: { weight: expect.any(String) } });
   });
 
   it('rejects 0 reps and absurd values', () => {

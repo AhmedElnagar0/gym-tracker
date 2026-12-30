@@ -13,14 +13,18 @@ import { SEED_EXERCISES } from '../src/db/seed-data.ts';
 
 const journal = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8'));
 
-function migratedDb() {
-  const fresh = new DatabaseSync(':memory:');
-  for (const entry of journal.entries) {
+function applyMigrations(target, entries) {
+  for (const entry of entries) {
     const sql = readFileSync(`drizzle/${entry.tag}.sql`, 'utf8');
     for (const statement of sql.split('--> statement-breakpoint')) {
-      if (statement.trim()) fresh.exec(statement);
+      if (statement.trim()) target.exec(statement);
     }
   }
+}
+
+function migratedDb() {
+  const fresh = new DatabaseSync(':memory:');
+  applyMigrations(fresh, journal.entries);
   fresh.exec('PRAGMA foreign_keys = ON;');
   return fresh;
 }
@@ -162,6 +166,24 @@ ok(`all ${SEED_EXERCISES.length} seed exercises satisfy the schema`, () => {
   seeded.prepare(`INSERT INTO exercises (${cols.join(', ')}) VALUES ${placeholders}`).run(...rows.flat());
   assert.equal(seeded.prepare('SELECT count(*) AS n FROM exercises').get().n, SEED_EXERCISES.length);
   assert.equal(seeded.prepare('PRAGMA foreign_key_check').all().length, 0);
+});
+
+// The phone's database already holds workouts when a later migration runs.
+ok('upgrading from 0000 keeps existing sets, with no micro pin', () => {
+  const old = new DatabaseSync(':memory:');
+  applyMigrations(old, journal.entries.slice(0, 1));
+  old.exec(`
+    INSERT INTO exercises (id, name, muscle_group, mechanic, equipment) VALUES ('e', 'Pec Deck', 'chest', 'isolation', 'machine');
+    INSERT INTO workouts (id, started_at, ended_at) VALUES ('w', 1000, 2000);
+    INSERT INTO workout_exercises (id, workout_id, exercise_id, order_index) VALUES ('we', 'w', 'e', 0);
+    INSERT INTO sets (id, workout_exercise_id, set_index, weight_kg, reps, rpe) VALUES ('s', 'we', 0, 42.5, 8, 9);
+  `);
+  applyMigrations(old, journal.entries.slice(1));
+  const row = { ...old.prepare('SELECT weight_kg, micro_kg, reps, rpe FROM sets').get() };
+  assert.deepEqual(row, { weight_kg: 42.5, micro_kg: 0, reps: 8, rpe: 9 });
+  // An older cached copy of the app doesn't know the column and must still be able to log.
+  old.exec(`INSERT INTO sets (id, workout_exercise_id, set_index, weight_kg, reps) VALUES ('s2', 'we', 1, 45, 6)`);
+  assert.equal(old.prepare(`SELECT micro_kg FROM sets WHERE id = 's2'`).get().micro_kg, 0);
 });
 
 console.log(`\n${passed} checks passed`);

@@ -17,7 +17,7 @@ import { loadLabel } from '@/domain/conventions';
 import { formatDateTime, plural } from '@/domain/format';
 import { keypadText } from '@/domain/keypad';
 import { describePlan } from '@/domain/progression';
-import type { SetDraft } from '@/domain/set-input';
+import { isSetDone, type SetDraft } from '@/domain/set-input';
 import { useColors } from '@/hooks/use-colors';
 import { useDbQuery } from '@/hooks/use-db-query';
 import { getLastPerformance } from '@/repo/history';
@@ -80,8 +80,9 @@ export default function LogExerciseScreen() {
   const panelOpen = editing?.kind === 'new' || editingSet !== undefined;
 
   const newSetDraft: SetDraft = {
-    // Today's previous set's weight carries over; reps are always typed fresh.
+    // Today's previous set's weight (and micro pin) carries over; reps are always typed fresh.
     weight: lastSet ? keypadText(lastSet.weightKg) : '',
+    microKg: lastSet?.microKg ?? 0,
     reps: '',
     rpe: null,
     setType: 'working',
@@ -232,7 +233,8 @@ export default function LogExerciseScreen() {
             plan={plan}
             initial={{
               weight: keypadText(editingSet.weightKg),
-              reps: String(editingSet.reps),
+              microKg: editingSet.microKg,
+              reps: isSetDone(editingSet) ? String(editingSet.reps) : '',
               rpe: editingSet.rpe,
               setType: editingSet.setType,
             }}

@@ -118,3 +118,25 @@ describe('getLastPerformance', () => {
     expect(getLastPerformance(db, BENCH_PRESS.id, current)).toBeUndefined();
   });
 });
+
+describe('sets without reps (not done)', () => {
+  it('are not counted, and not shown as last time', () => {
+    const w = logWorkout(db, 1000, BENCH_PRESS.id, [
+      { weightKg: 60, reps: 8 },
+      { weightKg: 62.5, reps: 0 },
+      { weightKg: 65, reps: 5 },
+    ]);
+    expect(listFinishedWorkouts(db)[0].setCount).toBe(2);
+    const last = getLastPerformance(db, BENCH_PRESS.id, { workoutId: 'now', startedAt: 9000 });
+    expect(last?.workout.id).toBe(w.workoutId);
+    expect(last?.sets.map((s) => s.weightKg)).toEqual([60, 65]);
+    // The history still shows everything that was saved.
+    expect(getExerciseHistory(db, BENCH_PRESS.id)[0].sets).toHaveLength(3);
+  });
+
+  it('skips a workout where no set of the exercise was done', () => {
+    const older = logWorkout(db, 1000, BENCH_PRESS.id, [{ weightKg: 60, reps: 8 }]);
+    logWorkout(db, 5000, BENCH_PRESS.id, [{ weightKg: 70, reps: 0 }]);
+    expect(getLastPerformance(db, BENCH_PRESS.id, { workoutId: 'now', startedAt: 9000 })?.workout.id).toBe(older.workoutId);
+  });
+});

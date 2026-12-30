@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, lt, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, lt, ne } from 'drizzle-orm';
 
 import { exercises, sets, splitDays, workoutExercises, workouts, type Workout } from '@/db/schema';
 import type { AppDb } from '@/db/types';
@@ -14,6 +14,7 @@ export type WorkoutListItem = {
   /** The split day it was started from, if any (and if it still exists). */
   dayName: string | null;
   exerciseNames: string[];
+  /** Sets that are done (have reps). */
   setCount: number;
 };
 
@@ -40,7 +41,7 @@ export function listFinishedWorkouts(db: AppDb): WorkoutListItem[] {
     .select({ workoutId: workoutExercises.workoutId, n: count(sets.id) })
     .from(sets)
     .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
-    .where(inArray(workoutExercises.workoutId, ids))
+    .where(and(inArray(workoutExercises.workoutId, ids), gt(sets.reps, 0)))
     .groupBy(workoutExercises.workoutId)
     .all();
 
@@ -80,6 +81,7 @@ export function getExerciseHistory(db: AppDb, exerciseId: string): LastPerforman
 /**
  * The most recent *finished* workout before `before` that included this exact exercise
  * (variants count as separate exercises), with its note, next-time plan and sets.
+ * Only sets that were done count, and a workout where none was is skipped.
  * If that workout had the exercise twice, the first occurrence is used.
  */
 export function getLastPerformance(
@@ -91,6 +93,7 @@ export function getLastPerformance(
     .select({ workout: workouts, workoutExercise: workoutExercises })
     .from(workoutExercises)
     .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(sets, and(eq(sets.workoutExerciseId, workoutExercises.id), gt(sets.reps, 0)))
     .where(
       and(
         eq(workoutExercises.exerciseId, exerciseId),
@@ -106,7 +109,7 @@ export function getLastPerformance(
   const logged = db
     .select()
     .from(sets)
-    .where(eq(sets.workoutExerciseId, row.workoutExercise.id))
+    .where(and(eq(sets.workoutExerciseId, row.workoutExercise.id), gt(sets.reps, 0)))
     .orderBy(asc(sets.setIndex))
     .all();
   return { ...row, sets: logged };

@@ -22,7 +22,7 @@ import {
   plural,
 } from '@/domain/format';
 import { describePlan } from '@/domain/progression';
-import { SET_TYPE_LABELS } from '@/domain/set-input';
+import { isSetDone, SET_TYPE_LABELS } from '@/domain/set-input';
 import { nowUnix } from '@/domain/time';
 import { useColors } from '@/hooks/use-colors';
 import { useDbQuery } from '@/hooks/use-db-query';
@@ -62,6 +62,8 @@ export default function WorkoutScreen() {
   const { workout, dayName, items } = data;
   const inProgress = workout.endedAt === null;
   const totalSets = items.reduce((n, item) => n + item.sets.length, 0);
+  // Sets with a weight but no reps are kept, but not counted.
+  const doneSets = items.reduce((n, item) => n + doneCount(item), 0);
 
   const afterFinish = () => {
     router.dismissAll(); // back to Today
@@ -80,8 +82,11 @@ export default function WorkoutScreen() {
   };
 
   const onFinish = () => {
-    if (totalSets === 0) {
-      Alert.alert('Nothing logged yet', 'Log at least one set to finish, or discard the workout.');
+    if (doneSets === 0) {
+      Alert.alert(
+        totalSets === 0 ? 'Nothing logged yet' : 'No set is done yet',
+        `${totalSets === 0 ? 'Log' : 'Enter reps for'} at least one set to finish, or discard the workout.`,
+      );
       return;
     }
     const empty = items.filter((item) => item.sets.length === 0);
@@ -89,9 +94,12 @@ export default function WorkoutScreen() {
       empty.length > 0
         ? `\n\n${empty.map((e) => e.exercise.name).join(', ')} ${empty.length === 1 ? 'has' : 'have'} no sets and will be removed.`
         : '';
+    const notDone = totalSets - doneSets;
+    const notCounted =
+      notDone > 0 ? `\n\n${plural(notDone, 'set')} without reps ${notDone === 1 ? 'is' : 'are'} kept but not counted.` : '';
     Alert.alert(
       'Finish workout?',
-      `${plural(items.length - empty.length, 'exercise')} · ${plural(totalSets, 'set')}${removal}`,
+      `${plural(items.length - empty.length, 'exercise')} · ${plural(doneSets, 'set')}${notCounted}${removal}`,
       [
         { text: 'Keep going', style: 'cancel' },
         {
@@ -181,7 +189,7 @@ export default function WorkoutScreen() {
     <Screen>
       <Stack.Screen options={{ title: inProgress ? (dayName ?? 'Workout') : `Editing ${formatDate(workout.startedAt)}` }} />
       <Text style={[styles.meta, { color: c.textMuted }]}>
-        Started {formatClock(workout.startedAt)} · {plural(items.length, 'exercise')} · {plural(totalSets, 'set')}
+        Started {formatClock(workout.startedAt)} · {plural(items.length, 'exercise')} · {plural(doneSets, 'set')}
       </Text>
 
       {items.length === 0 ? (
@@ -199,8 +207,8 @@ export default function WorkoutScreen() {
                 {index + 1}. {item.exercise.name}
               </Text>
               <Text style={[styles.cardBody, { color: c.textMuted }]} numberOfLines={2}>
-                {describeProgress(item.sets.length, item.workoutExercise.targetSets)}
-                {item.sets.length > 0 ? `: ${item.sets.map((s) => formatSet(s.weightKg, s.reps)).join(', ')}` : ''}
+                {describeProgress(doneCount(item), item.workoutExercise.targetSets)}
+                {item.sets.length > 0 ? `: ${item.sets.map(formatSet).join(', ')}` : ''}
               </Text>
             </View>
             {targetReached(item) ? <Ionicons name="checkmark-circle" size={24} color={c.ok} accessibilityLabel="Target reached" /> : null}
@@ -225,13 +233,15 @@ export default function WorkoutScreen() {
   );
 }
 
+const doneCount = (item: WorkoutExerciseDetail) => item.sets.filter(isSetDone).length;
+
 const targetReached = (item: WorkoutExerciseDetail) =>
-  item.workoutExercise.targetSets !== null && item.sets.length >= item.workoutExercise.targetSets;
+  item.workoutExercise.targetSets !== null && doneCount(item) >= item.workoutExercise.targetSets;
 
 /** "60 × 8 · RPE 8 · Warm-up". */
 function describeSet(s: LoggedSet): string {
   return [
-    formatSet(s.weightKg, s.reps),
+    formatSet(s),
     s.rpe !== null ? `RPE ${formatWeight(s.rpe)}` : null,
     s.setType !== 'working' ? SET_TYPE_LABELS[s.setType] : null,
   ]
@@ -257,7 +267,7 @@ function PastWorkoutDetail({
   onDelete: () => void;
 }) {
   const c = useColors();
-  const totalSets = items.reduce((n, item) => n + item.sets.length, 0);
+  const doneSets = items.reduce((n, item) => n + doneCount(item), 0);
   const endedAt = workout.endedAt ?? workout.startedAt;
   return (
     <Screen>
@@ -265,7 +275,7 @@ function PastWorkoutDetail({
       <Text style={[styles.meta, { color: c.textMuted }]}>
         {dayName ? `${dayName} · ` : ''}
         {formatClock(workout.startedAt)}–{formatClock(endedAt)} · {formatDuration(endedAt - workout.startedAt)} ·{' '}
-        {plural(items.length, 'exercise')} · {plural(totalSets, 'set')}
+        {plural(items.length, 'exercise')} · {plural(doneSets, 'set')}
       </Text>
       {workout.notes ? <Text style={[styles.note, { color: c.text }]}>“{workout.notes}”</Text> : null}
 

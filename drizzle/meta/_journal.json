@@ -8,6 +8,13 @@
       "when": 1792507526330,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798652580402,
+      "tag": "0001_micro_pins",
+      "breakpoints": true
     }
   ]
 }

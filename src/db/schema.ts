@@ -185,7 +185,10 @@ export const sets = sqliteTable(
       .references(() => workoutExercises.id, { onDelete: 'cascade' }),
     setIndex: integer('set_index').notNull(),
     weightKg: real('weight_kg').notNull(), // meaning depends on equipment, see conventions.ts
-    reps: integer('reps').notNull(),
+    // Micro-adjustment pins on a pin stack or cable, on top of weightKg. No CHECK: adding one
+    // would make SQLite rebuild the table; set-input.ts validates it.
+    microKg: real('micro_kg').notNull().default(0),
+    reps: integer('reps').notNull(), // 0 = weight noted, set not done yet
     rpe: real('rpe'),
     setType: text('set_type', { enum: SET_TYPES }).notNull().default('working'),
   },

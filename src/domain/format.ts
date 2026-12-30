@@ -91,15 +91,24 @@ export function formatWeight(kg: number): string {
   return String(Math.round(kg * 100) / 100);
 }
 
-/** "60 × 8". */
-export function formatSet(weightKg: number, reps: number): string {
-  return `${formatWeight(weightKg)} × ${reps}`;
+export type SetNumbers = {
+  weightKg: number;
+  /** Micro pins on a stack, on top of weightKg. */
+  microKg?: number;
+  /** 0 = not done yet. */
+  reps: number;
+};
+
+/** "60 × 8", with a micro pin "50 + 2 × 8", and without reps yet "60 × –". */
+export function formatSet({ weightKg, microKg = 0, reps }: SetNumbers): string {
+  const weight = microKg > 0 ? `${formatWeight(weightKg)} + ${formatWeight(microKg)}` : formatWeight(weightKg);
+  return `${weight} × ${reps > 0 ? reps : '–'}`;
 }
 
 /** "1 set", "3 sets". */
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** "2/3 sets" with a target, "2 sets" or "No sets yet" without. */
+/** "2/3 sets" with a target, "2 sets" or "No sets yet" without. Counts only sets that are done. */
 export function describeProgress(done: number, target: number | null): string {
   if (target !== null) return `${done}/${plural(target, 'set')}`;
   return done === 0 ? 'No sets yet' : plural(done, 'set');

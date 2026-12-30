@@ -271,3 +271,36 @@ describe('sets', () => {
     expect(addSet(db, we, set('60', '8')).ok).toBe(false);
   });
 });
+
+describe('sets without reps, and micro pins', () => {
+  it('keeps a weight-only set but does not count it', async () => {
+    const db = await createTestDb({ seed: true });
+    const id = value(startWorkout(db));
+    const we = value(addExerciseToWorkout(db, id, BENCH_PRESS.id));
+    const planned = value(addSet(db, we, set('60', '')));
+    expect(getWorkoutSummary(db, id)).toEqual({ exerciseCount: 1, setCount: 0 });
+    expect(finishWorkout(db, id).ok).toBe(false);
+
+    value(updateSet(db, planned, set('60', '8')));
+    expect(getWorkoutSummary(db, id).setCount).toBe(1);
+  });
+
+  it('keeps an exercise that only has weight-only sets when finishing', async () => {
+    const db = await createTestDb({ seed: true });
+    const id = value(startWorkout(db));
+    value(addSet(db, value(addExerciseToWorkout(db, id, BENCH_PRESS.id)), set('60', '8')));
+    value(addSet(db, value(addExerciseToWorkout(db, id, BACK_SQUAT.id)), set('100', '')));
+    value(addExerciseToWorkout(db, id, DUMBBELL_CURL.id));
+    expect(value(finishWorkout(db, id))).toEqual({ removedEmpty: 1 });
+    expect(listWorkoutExercises(db, id).map((i) => i.sets.map((s) => s.reps))).toEqual([[8], [0]]);
+  });
+
+  it('stores the micro pin apart from the stack weight', async () => {
+    const db = await createTestDb({ seed: true });
+    const we = value(addExerciseToWorkout(db, value(startWorkout(db)), BENCH_PRESS.id));
+    const id = value(addSet(db, we, set('50', '8', { microKg: 2 })));
+    expect(getWorkoutExercise(db, we)?.sets[0]).toMatchObject({ weightKg: 50, microKg: 2, reps: 8 });
+    value(updateSet(db, id, set('50', '8', { microKg: 0 })));
+    expect(getWorkoutExercise(db, we)?.sets[0].microKg).toBe(0);
+  });
+});

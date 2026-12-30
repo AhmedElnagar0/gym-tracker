@@ -20,6 +20,13 @@ describe('sameAsLastTimeHint', () => {
     );
   });
 
+  it('compares the load including micro pins', () => {
+    const pinned = { weightKg: 50, microKg: 2, reps: 8 };
+    expect(sameAsLastTimeHint(upWeight, pinned, { weightKg: 50, microKg: 2, reps: 8 })).toContain('50 + 2 × 8');
+    expect(sameAsLastTimeHint(upWeight, pinned, { weightKg: 52, reps: 8 })).not.toBeNull();
+    expect(sameAsLastTimeHint(upWeight, { weightKg: 50, reps: 8 }, { weightKg: 50, microKg: 1, reps: 8 })).toBeNull();
+  });
+
   it('stays quiet when the set differs in weight or reps', () => {
     expect(sameAsLastTimeHint(upWeight, last, { weightKg: 62.5, reps: 8 })).toBeNull();
     expect(sameAsLastTimeHint(upWeight, last, { weightKg: 60, reps: 9 })).toBeNull();

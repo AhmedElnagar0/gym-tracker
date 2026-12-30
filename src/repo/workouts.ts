@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 
 import { newId } from '@/db/ids';
 import { sets, splitDays, workoutExercises, workouts, type Workout } from '@/db/schema';
@@ -47,10 +47,14 @@ export function discardWorkout(db: AppDb, id: string): Result {
   return done();
 }
 
-/** Each exercise in the workout with how many sets it has (0 included). */
-function setCountsByExercise(db: AppDb, workoutId: string): { id: string; setCount: number }[] {
+/** Each exercise in the workout with how many sets it has (0 included), and how many are done (have reps). */
+function setCountsByExercise(db: AppDb, workoutId: string): { id: string; setCount: number; doneCount: number }[] {
   return db
-    .select({ id: workoutExercises.id, setCount: count(sets.id) })
+    .select({
+      id: workoutExercises.id,
+      setCount: count(sets.id),
+      doneCount: sql<number>`count(case when ${sets.reps} > 0 then 1 end)`,
+    })
     .from(workoutExercises)
     .leftJoin(sets, eq(sets.workoutExerciseId, workoutExercises.id))
     .where(eq(workoutExercises.workoutId, workoutId))
@@ -60,7 +64,8 @@ function setCountsByExercise(db: AppDb, workoutId: string): { id: string; setCou
 
 /**
  * Finishes the workout in progress: exercises with no sets are dropped, then it gets its
- * end time. A workout with no sets at all can't be finished (discard it instead).
+ * end time. Sets without reps are kept but don't count: a workout with no done set can't be
+ * finished (discard it instead).
  */
 export function finishWorkout(db: AppDb, id: string): Result<{ removedEmpty: number }> {
   const workout = getWorkout(db, id);
@@ -69,8 +74,8 @@ export function finishWorkout(db: AppDb, id: string): Result<{ removedEmpty: num
 
   const perExercise = setCountsByExercise(db, id);
   const emptyIds = perExercise.filter((e) => e.setCount === 0).map((e) => e.id);
-  if (perExercise.length === emptyIds.length) {
-    return fail('No sets are logged, so there is nothing to save. Discard the workout instead.');
+  if (!perExercise.some((e) => e.doneCount > 0)) {
+    return fail('No sets are done, so there is nothing to save. Discard the workout instead.');
   }
 
   db.transaction((tx) => {
@@ -106,6 +111,7 @@ export function removeEmptyExercises(db: AppDb, id: string): { removed: number; 
   return { removed: emptyIds.length, setCount: perExercise.reduce((n, e) => n + e.setCount, 0) };
 }
 
+/** `setCount` counts only sets that are done (have reps). */
 export type WorkoutSummary = { exerciseCount: number; setCount: number };
 
 export function getWorkoutSummary(db: AppDb, id: string): WorkoutSummary {
@@ -118,7 +124,7 @@ export function getWorkoutSummary(db: AppDb, id: string): WorkoutSummary {
     .select({ n: count() })
     .from(sets)
     .innerJoin(workoutExercises, eq(sets.workoutExerciseId, workoutExercises.id))
-    .where(eq(workoutExercises.workoutId, id))
+    .where(and(eq(workoutExercises.workoutId, id), gt(sets.reps, 0)))
     .get();
   return { exerciseCount: exercises?.n ?? 0, setCount: logged?.n ?? 0 };
 }
